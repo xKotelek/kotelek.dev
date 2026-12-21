@@ -1,121 +1,160 @@
-import Link from "next/link";
-import Image from "next/image";
-import TiltGroup from "@/components/TiltGroup";
+import Reveal from "@/components/Reveal";
+import SectionHeader from "@/components/SectionHeader";
+import ContactCTA from "@/components/ContactCTA";
+import TechChip from "@/components/TechChip";
+import CountUp from "@/components/motion/CountUp";
+import DrawLine from "@/components/motion/DrawLine";
+import MaskText from "@/components/motion/MaskText";
+import { Stagger, StaggerItem } from "@/components/motion/Stagger";
+import ProjectDialogProvider from "@/components/projects/ProjectDialog";
+import ProjectCard from "@/components/projects/ProjectCard";
+import { APP_COUNT, CLIENT_COUNT, PRODUCT_COUNT, PROJECTS } from "@/lib/projects";
+import { pageMetadata } from "@/lib/site";
 
-const PROJECTS = [
-  {
-    title: "quickshop",
-    description: "is a free item-shop maker.",
-    href: "https://quickshop.kotelek.dev",
-    image: "/projects/quickshop.png",
-    icons: [
-      "/icons/nextjs.svg",
-      "/icons/tailwind.svg",
-      "/icons/prisma.svg",
-      "/icons/postgresql.svg",
-      "/icons/stripe.svg",
-    ],
-  },
-  {
-    title: "quickpay",
-    description: "is a free server-shop maker and payment gate.",
-    href: "https://quickpay.kotelek.dev",
-    image: "/projects/quickpay.png",
-    icons: [
-      "/icons/nextjs.svg",
-      "/icons/tailwind.svg",
-      "/icons/prisma.svg",
-      "/icons/postgresql.svg",
-      "/icons/stripe.svg",
-    ],
-  },
-  {
-    title: "ToDo!",
-    description: "is an open-source task list.",
-    href: "https://todo.kotelek.dev",
-    image: "/projects/todo.png",
-    icons: ["/icons/php.svg", "/icons/js2.svg", "/icons/html.svg", "/icons/css.svg"],
-  },
-  {
-    title: "mbio",
-    description: "is a free bio page maker.",
-    href: "https://mbio.kotelek.dev",
-    image: "/projects/mbio.png",
-    icons: [
-      "/icons/nextjs.svg", 
-      "/icons/tailwind.svg",
-      "/icons/prisma.svg",
-      "/icons/postgresql.svg",
-    ],
-  },
+export const metadata = pageMetadata({
+  title: "Projects",
+  description:
+    "Products built by xKotelek, including quickshop, quickpay and mbio, plus client websites and mobile apps such as SolidLayer, Kampery J&J and the Kakobuy and Oopbuy apps.",
+  path: "/projects",
+});
+
+const NETWORK = PROJECTS.filter((p) => p.network);
+const COUNTERS = [
+  { value: PRODUCT_COUNT, label: "products" },
+  { value: CLIENT_COUNT - APP_COUNT, label: "client websites" },
+  { value: APP_COUNT, label: "mobile apps" },
 ];
 
-export default function Projects() {
+export default function ProjectsPage() {
   return (
-    <div className="w-full min-h-dvh flex items-center justify-center bg-[var(--background)] text-[var(--foreground)]">
-      <div className="text-center flex flex-col items-center justify-center gap-6 w-full">
-        <h1 className="reveal text-4xl font-black text-purple-500">xKotelek</h1>
-        <h2 className="reveal text-2xl font-bold" style={{ "--d": "120ms" }}>
-          My Projects
-        </h2>
+    <>
+      <section className="relative isolate overflow-hidden pb-12 pt-32 sm:pb-16 sm:pt-44">
+        <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0 -z-10" />
+        <div aria-hidden="true" className="bg-glow-top pointer-events-none absolute inset-x-0 top-0 -z-10 h-[600px]" />
+        <div className="page-container">
+          <p className="eyebrow enter" style={{ "--d": "50ms" }}>
+            <span className="eyebrow-line" aria-hidden="true" />
+            Projects
+          </p>
+          <h1 className="text-title mt-5 max-w-3xl pb-2">
+            <span className="line-mask">
+              <span className="text-gradient" style={{ "--d": "100ms" }}>
+                Things I&apos;ve built.
+              </span>
+            </span>
+          </h1>
+          <p className="text-lead enter mt-5 max-w-xl" style={{ "--d": "160ms" }}>
+            Products of my own, plus websites and mobile apps built for clients. Open any project for a
+            closer look.
+          </p>
+          <div className="enter mt-9 flex flex-wrap gap-x-8 gap-y-3 font-mono text-[13px] text-subtle" style={{ "--d": "225ms" }}>
+            {COUNTERS.map((c) => (
+              <p key={c.label} className="flex items-baseline gap-2">
+                <CountUp value={c.value} delay={0.25} className="text-xl font-semibold tracking-tight text-fg" />
+                {c.label}
+              </p>
+            ))}
+          </div>
+        </div>
+      </section>
 
-        <TiltGroup
-          id="projects-grid"
-          className="grid grid-rows-auto md:grid-rows-2 grid-cols-1 md:grid-cols-2 max-h-88 md:max-h-120 min-w-22 overflow-y-auto overflow-x-hidden p-5 gap-3"
-        >
-          {PROJECTS.map((project, i) => (
-            <div
-              key={project.title}
-              className="reveal h-full"
-              style={{ "--d": `${240 + Math.floor(i / 2) * 120}ms` }}
-            >
-              <div
-                data-tilt
-                className="tilt project z-[1] flex flex-col gap-1 bg-[#15151550] hover:shadow-xl border border-[#222] p-5 rounded-2xl w-full h-full transition-[box-shadow] duration-700 ease-out"
-              >
-                <div>
-                  <div className="flex justify-between items-center w-full">
-                    <div className="flex items-center gap-2">
-                      <Image
-                        src={project.image}
-                        width={64}
-                        height={64}
-                        alt={project.title}
-                        className="rounded-full"
-                      />
-                      <span className="font-black text-xl">{project.title}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {project.icons.map((icon) => (
-                        <Image key={icon} src={icon} width={32} height={32} alt="" />
-                      ))}
-                    </div>
-                  </div>
-                  <div className="text-left pl-2">
-                    <b>{project.title}</b> {project.description}
+      <ProjectDialogProvider>
+        <section aria-labelledby="products-title" className="page-container pb-20 sm:pb-28" data-cursor-glow>
+          <SectionHeader
+            id="products-title"
+            index="01"
+            eyebrow="Products"
+            title="My own products"
+            description="Designed, built and maintained by me, from the interface to payments and infrastructure."
+          />
+          <div className="mt-12 grid grid-cols-12 gap-5">
+            <Reveal y={40} className="col-span-12">
+              <ProjectCard slug="quickshop" variant="feature" priority />
+            </Reveal>
+            <Reveal y={40} className="col-span-12 md:col-span-7">
+              <ProjectCard slug="quickpay" />
+            </Reveal>
+            <Reveal y={40} delay={0.06} className="col-span-12 md:col-span-5">
+              <ProjectCard slug="mbio" />
+            </Reveal>
+          </div>
+        </section>
+
+        <section aria-labelledby="clients-title" className="page-container pb-20 sm:pb-28" data-cursor-glow>
+          <SectionHeader
+            id="clients-title"
+            index="02"
+            eyebrow="Client work"
+            title="Built for clients"
+            description="Websites and mobile apps for businesses and partners, from a 3D printing studio to a camper rental company."
+          />
+          <div className="mt-12 grid grid-cols-12 gap-5">
+            <Reveal y={40} className="col-span-12 md:col-span-7">
+              <ProjectCard slug="solidlayer" />
+            </Reveal>
+            <Reveal y={40} delay={0.06} className="col-span-12 md:col-span-5">
+              <ProjectCard slug="kampery" />
+            </Reveal>
+
+            <Reveal className="col-span-12">
+              <div className="panel grid gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-10">
+                <div className="flex flex-col">
+                  <p className="eyebrow">
+                    <DrawLine delay={0.19} />
+                    Platform
+                  </p>
+                  <MaskText
+                    as="h3"
+                    text="Spreadsheet network"
+                    delay={0.09}
+                    className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.03em]"
+                  />
+                  <p className="mt-3 text-[15px] leading-relaxed text-muted">
+                    Three finds catalogs for shopping agents, running on one shared platform with a
+                    product catalog, link converter and parcel tracking.
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-1.5">
+                    <TechChip id="nextjs" size="sm" />
+                    <TechChip id="tailwind" size="sm" />
                   </div>
                 </div>
-                <Link
-                  href={project.href}
-                  target="_blank"
-                  className="mt-auto w-full px-4 py-2 bg-purple-700/50 hover:bg-purple-700/75 duration-300 border border-purple-700 font-bold rounded-xl"
-                >
-                  Check out!
-                </Link>
+                <Stagger as="ul" stagger={0.06} delay={0.09} className="grid gap-4 sm:grid-cols-3">
+                  {NETWORK.map((project) => (
+                    <StaggerItem as="li" key={project.slug}>
+                      <ProjectCard slug={project.slug} variant="compact" />
+                    </StaggerItem>
+                  ))}
+                </Stagger>
               </div>
-            </div>
-          ))}
-        </TiltGroup>
+            </Reveal>
 
-        <div className="reveal flex justify-center items-center" style={{ "--d": "500ms" }}>
-          <Link
-            className="px-4 py-2 font-bold bg-purple-700/25 hover:scale-110 hover:bg-purple-700/50 duration-300 border border-purple-700 rounded-2xl"
-            href="/"
-          >
-            Homepage
-          </Link>
-        </div>
-      </div>
-    </div>
+            <Reveal className="col-span-12 mt-6 sm:mt-10">
+              <p className="eyebrow">
+                <DrawLine delay={0.12} />
+                Mobile
+              </p>
+              <MaskText
+                as="h3"
+                text="Companion apps"
+                delay={0.06}
+                className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.03em]"
+              />
+              <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-muted">
+                iPhone and Android apps for the spreadsheet network, published on the App Store and
+                Google Play.
+              </p>
+            </Reveal>
+            <Reveal y={40} className="col-span-12 md:col-span-6">
+              <ProjectCard slug="kakobuy-app" />
+            </Reveal>
+            <Reveal y={40} delay={0.06} className="col-span-12 md:col-span-6">
+              <ProjectCard slug="oopbuy-app" />
+            </Reveal>
+          </div>
+        </section>
+      </ProjectDialogProvider>
+
+      <ContactCTA />
+    </>
   );
 }

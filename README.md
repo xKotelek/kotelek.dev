@@ -23,7 +23,7 @@
 ## The site
 
 - **An introduction with a twist.** An interactive skills orbit brings the homepage to life.
-- **A home for my projects.** Browse quickshop, quickpay, ToDo!, and mbio through cards with tilt effects and stack icons.
+- **A home for my projects.** My own products (quickshop, quickpay, mbio) and client work (websites and the Kakobuy and Oopbuy mobile apps). Cards preview real screenshots on hover and expand into a detail view with a shared-element animation.
 - **A direct way to get in touch.** The contact form sends email through SMTP, with server-side validation, a honeypot, and in-memory rate limiting.
 - **Details that move with you.** A custom cursor, pointer trails, and page reveals add personality, with responsive layouts and reduced-motion support.
 
@@ -40,10 +40,11 @@
 ![React](https://img.shields.io/badge/React_19-0D0D0D?style=flat-square&logo=react&logoColor=8B5CF6)
 ![JavaScript](https://img.shields.io/badge/JavaScript-0D0D0D?style=flat-square&logo=javascript&logoColor=8B5CF6)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-0D0D0D?style=flat-square&logo=tailwindcss&logoColor=8B5CF6)
+![Motion](https://img.shields.io/badge/Motion-0D0D0D?style=flat-square&logo=framer&logoColor=8B5CF6)
 ![Nodemailer](https://img.shields.io/badge/Nodemailer-0D0D0D?style=flat-square&logo=nodedotjs&logoColor=8B5CF6)
 ![Vercel Analytics](https://img.shields.io/badge/Vercel_Analytics-0D0D0D?style=flat-square&logo=vercel&logoColor=8B5CF6)
 
-Built with the Next.js App Router, styled with Tailwind CSS and custom CSS animations, and finished with Geist fonts and Lucide icons.
+Built with the Next.js App Router, styled with Tailwind CSS, animated with Motion and CSS, and finished with Geist fonts and Lucide icons.
 
 ## Run locally
 
@@ -84,19 +85,31 @@ npm start
 
 ```text
 app/
-  page.js               Homepage and social links
+  page.js               Homepage: hero, selected work, about
   projects/page.js      Project showcase
-  contact/page.js       Contact form
+  contact/page.js       Contact page
   api/contact/route.js  SMTP email endpoint
   not-found.js          404 page
   layout.js             Shared layout, fonts, metadata, and analytics
-  globals.css           Theme, animations, and reduced-motion styles
-components/             Skills orbit, cursor, tilt effects, and shared UI
-lib/versions.js         Framework versions displayed on the homepage
-public/                 Images, project artwork, and technology icons
+  template.js           Page enter transition
+  globals.css           Design tokens, components, animations, reduced-motion styles
+  opengraph-image.js    Generated social preview image
+  sitemap.js, robots.js SEO routes
+components/
+  home/                 Hero
+  projects/             Project cards, detail dialog, browser and phone frames
+  contact/              Contact form and copy-email button
+  Nav.js, Footer.js     Site navigation and footer
+  ...                   Skills orbit, cursor, reveals, and shared UI
+lib/
+  projects.js           Project content: copy, links, screenshots
+  tech.js               Technology labels, icons, and stack groups
+  site.js               Site constants and page metadata helper
+  versions.js           Framework versions shown in the footer
+public/                 Images, project screenshots, and technology icons
 ```
 
-To make changes, start with the homepage links in `app/page.js`, the project list in `app/projects/page.js`, or the visual styles in `app/globals.css`.
+To make changes, start with the project content in `lib/projects.js`, the page layouts in `app/`, or the design tokens in `app/globals.css`.
 
 ---
 

@@ -21,8 +21,7 @@ const SKILLS = [
   { label: "Java", icon: "/icons/java.svg" },
 ];
 
-// Keep the stagger short even when more skills are added.
-const STAGGER_WINDOW = 260;
+const STAGGER_WINDOW = 225;
 const staggerFor = (i) => Math.round((i * STAGGER_WINDOW) / Math.max(SKILLS.length - 1, 1));
 
 export default function SkillsOrbit() {
@@ -38,6 +37,8 @@ export default function SkillsOrbit() {
       onPointerEnter={(e) => e.pointerType !== "touch" && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >
+      <span className="skills-halo" aria-hidden="true" />
+      <span className="skills-orbit-ring" aria-hidden="true" />
       <button
         type="button"
         className="skills-toggle"
@@ -67,6 +68,7 @@ export default function SkillsOrbit() {
             {...skill}
             angle={(i * 360) / SKILLS.length - 90}
             delay={staggerFor(i)}
+            delayOut={STAGGER_WINDOW / 2 - staggerFor(i) / 2}
           />
         ))}
       </ul>

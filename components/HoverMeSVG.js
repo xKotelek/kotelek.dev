@@ -36,7 +36,7 @@ export default function HoverMeSVG({ staticLabel = false }) {
       <text
         className="hover-ring-label"
         data-active={!staticLabel}
-        fill="#a855f7"
+        fill="#a46bff"
         fontSize={isTouch ? "16.9" : "15.6"}
         fontWeight="bold"
       >
@@ -47,7 +47,7 @@ export default function HoverMeSVG({ staticLabel = false }) {
       <text
         className="hover-ring-label"
         data-active={staticLabel}
-        fill="#a855f7"
+        fill="#a46bff"
         fontSize={isTouch ? "16.9" : "15.6"}
         fontWeight="bold"
       >

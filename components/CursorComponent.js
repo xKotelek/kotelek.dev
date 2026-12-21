@@ -8,7 +8,6 @@ const ICON_EASE = 0.16;
 const RAD2DEG = 180 / Math.PI;
 const TRAIL_HEAD_SIZE = 13;
 const TRAIL_TAIL_SIZE = 3;
-// Scale segment lengths with dot size to keep the trail connected.
 const TRAIL_OVERLAP = 0.7;
 const FRAME = 1000 / 60;
 
@@ -28,7 +27,7 @@ const TRAIL_DOTS = Array.from({ length: TRAIL_COUNT }, (_, i) => {
 });
 
 const LINK_SELECTOR = "a, button, [data-cursor='link']";
-const SOFT_SELECTOR = ".skills, .project";
+const SOFT_SELECTOR = ".skills, .project-card";
 const SOFT_ATTR_SELECTOR = "[data-cursor='soft']";
 
 export default function CursorComponent() {
@@ -66,13 +65,11 @@ export default function CursorComponent() {
       const dy = target.y - current.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
-      // Normalize easing across display refresh rates.
       const speed = 0.2 + Math.min(distance / 150, 0.4);
       const k = 1 - Math.pow(1 - speed, frames);
       current.x += dx * k;
       current.y += dy * k;
 
-      // Point the cursor icon toward movement direction.
       if (distance > 0.5) {
         const targetAngle = Math.atan2(dy, dx) * RAD2DEG;
         let delta = targetAngle - iconAngle;
@@ -93,7 +90,6 @@ export default function CursorComponent() {
         pos.x += (prev.x - pos.x) * kt;
         pos.y += (prev.y - pos.y) * kt;
 
-        // Clamp gaps during fast pointer movements.
         const lx = pos.x - prev.x;
         const ly = pos.y - prev.y;
         const gap = Math.sqrt(lx * lx + ly * ly);
@@ -167,7 +163,7 @@ export default function CursorComponent() {
         : el.closest(SOFT_SELECTOR)
         ? "soft"
         : "default";
-      const nextGlow = !!el?.closest("#projects-grid");
+      const nextGlow = !!el?.closest("[data-cursor-glow]");
 
       if (nextMode !== mode) {
         const cursor = cursorRef.current;

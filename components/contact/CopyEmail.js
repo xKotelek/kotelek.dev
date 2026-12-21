@@ -1,0 +1,57 @@
+"use client";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Check, Copy } from "lucide-react";
+import { EASE } from "@/lib/motion";
+
+export default function CopyEmail({ email }) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(t);
+  }, [copied]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+    } catch {
+      window.location.href = `mailto:${email}`;
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <a
+        href={`mailto:${email}`}
+        className="text-[19px] font-medium tracking-tight text-fg underline decoration-white/15 underline-offset-[6px] transition-colors hover:decoration-accent"
+      >
+        {email}
+      </a>
+      <button
+        type="button"
+        onClick={copy}
+        className="icon-btn size-9"
+        aria-label={copied ? "Email address copied" : "Copy email address"}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={copied ? "done" : "copy"}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.6 }}
+            transition={{ duration: 0.11, ease: EASE }}
+            className={copied ? "text-success" : ""}
+          >
+            {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+          </motion.span>
+        </AnimatePresence>
+      </button>
+      <span className="sr-only" aria-live="polite">
+        {copied ? "Email address copied to clipboard" : ""}
+      </span>
+    </div>
+  );
+}

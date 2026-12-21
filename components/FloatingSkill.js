@@ -1,13 +1,13 @@
 import Image from "next/image";
 
-// Separate rotation from the reveal so labels remain upright throughout orbit.
-export default function FloatingSkill({ label, icon, angle, delay }) {
+export default function FloatingSkill({ label, icon, angle, delay, delayOut = 0 }) {
   return (
     <li
       className="skill-orbit"
       style={{
         "--angle": `${angle}deg`,
         "--d": `${delay}ms`,
+        "--d-out": `${delayOut}ms`,
       }}
     >
       <div className="skill-position">
