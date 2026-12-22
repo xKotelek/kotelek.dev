@@ -1,38 +1,43 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Check, CreditCard, FileText, Hash, KeyRound, LoaderCircle, Receipt, SendHorizontal, Smartphone, Wallet } from "lucide-react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { Bot, Check, Hash, Lock, SendHorizontal, ShieldCheck, Ticket } from "lucide-react";
 import { EASE_IN_OUT } from "@/lib/motion";
-import { SampleBadge, useShowcase } from "@/components/services/showcase/shared";
+import { SampleBadge, rovingKeys, useShowcase } from "@/components/services/showcase/shared";
+import "@/components/services/showcase/showcase.css";
 
-const METHOD_ICONS = [CreditCard, Smartphone, Wallet];
+const ROLE_HUES = [42, 280, 190];
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "");
 
-function Avatar({ bot, hue = 268 }) {
+function Avatar({ who }) {
+  if (who === "bot") {
+    return (
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-white">
+        <Bot className="size-4" />
+      </span>
+    );
+  }
+  const hue = who === "mod" ? 150 : who === "other" ? 10 : 268;
   return (
     <span
       aria-hidden="true"
-      className={`grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white ${bot ? "bg-accent" : ""}`}
-      style={bot ? undefined : { background: `hsl(${hue} 45% 45%)` }}
-    >
-      {bot ? <Receipt className="size-4" /> : "Y"}
-    </span>
+      className="grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold uppercase text-white"
+      style={{ background: `hsl(${hue} 45% 45%)` }}
+    />
   );
 }
 
-function Message({ bot, name, nameColor, app, children, reduced }) {
+function Message({ who, name, nameColor, app, children, reduced }) {
   return (
     <motion.li
-      layout={reduced ? false : "position"}
-      initial={reduced ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3, ease: EASE_IN_OUT }}
+      initial={{ opacity: 0, transform: reduced ? "translateY(0px)" : "translateY(10px)" }}
+      animate={{ opacity: 1, transform: reduced ? "translateY(0px)" : "translateY(0px)" }}
+      transition={{ duration: 0.28, ease: EASE_IN_OUT }}
       className="flex gap-3 px-3 py-1.5 sm:px-4"
     >
-      <Avatar bot={bot} />
+      <Avatar who={who} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-[13.5px] font-medium" style={nameColor ? { color: nameColor } : undefined}>
+        <p className="flex items-center gap-1.5 text-[13.5px] font-medium text-white" style={nameColor ? { color: nameColor } : undefined}>
           {name}
           {app && <span className="rounded bg-accent-strong px-1 text-[9.5px] font-semibold leading-4 text-white">{app}</span>}
         </p>
@@ -42,195 +47,333 @@ function Message({ bot, name, nameColor, app, children, reduced }) {
   );
 }
 
+function DiscordButton({ children, onClick, disabled, tone = "grey", pressed, buttonRef }) {
+  const tones = {
+    grey: "bg-[#4e5058] text-white hover:bg-[#6d6f78]",
+    green: "bg-[#248046] text-white hover:bg-[#1a6334]",
+    red: "bg-[#da373c] text-white hover:bg-[#a12828]",
+  };
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={pressed}
+      className={`inline-flex h-8 items-center gap-1.5 rounded px-3 text-[12.5px] font-medium transition-colors duration-200 ease-in-out disabled:opacity-50 ${tones[tone]}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Embed({ title, children, color = "#a46bff" }) {
+  return (
+    <div className="mt-1 max-w-[440px] rounded-lg border-l-[3px] bg-[#2b2d31] p-3" style={{ borderColor: color }}>
+      <p className="font-semibold text-white">{title}</p>
+      <div className="mt-1 text-[12.5px] text-[#b5bac1]">{children}</div>
+    </div>
+  );
+}
+
+function scriptFor(scene) {
+  if (scene === "tickets") {
+    return [
+      { who: "bot", key: "t0" },
+      { who: "you", key: "t1", delay: 250 },
+      { who: "bot", key: "t2", delay: 900 },
+      { who: "mod", key: "t3", delay: 1400, gate: true },
+      { who: "bot", key: "t4", delay: 800 },
+    ];
+  }
+  if (scene === "moderation") {
+    return [
+      { who: "bot", key: "m0" },
+      { who: "other", key: "m1", delay: 250 },
+      { who: "removed", key: "m2", delay: 900 },
+      { who: "bot", key: "m3", delay: 700 },
+    ];
+  }
+  if (scene === "reminders") {
+    return [
+      { who: "bot", key: "r0" },
+      { who: "you", key: "r1", delay: 250 },
+      { who: "bot", key: "r2", delay: 900 },
+      { who: "divider", key: "r3", delay: 900 },
+      { who: "bot", key: "r4", delay: 700 },
+    ];
+  }
+  return [{ who: "bot", key: "o0" }];
+}
+
 export default function DiscordShowcase({ copy, ui }) {
+  const uid = useId();
   const { ref, reduced } = useShowcase(0.3);
-  const [phase, setPhase] = useState(0);
+  const [scene, setScene] = useState(copy.scenes[0].id);
+  const [shown, setShown] = useState(1);
   const [typing, setTyping] = useState(false);
-  const [pick, setPick] = useState(null);
-  const [sheet, setSheet] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [method, setMethod] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const [roles, setRoles] = useState([]);
+  const [reply, setReply] = useState(null);
+  const timers = useRef([]);
   const action = useRef(null);
   const user = useRef(false);
-  const timers = useRef([]);
+
+  const script = scriptFor(scene);
+  const sceneCopy = copy.scenes.find((s) => s.id === scene);
+  const started = shown > 1;
+  const finished = shown >= script.length && !typing;
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     if (user.current && !typing) action.current?.focus({ preventScroll: true });
-  }, [phase, typing, sheet]);
+  }, [shown, typing, scene]);
 
-  const later = (fn, ms) => {
-    timers.current.push(setTimeout(fn, reduced ? 0 : ms));
-  };
-
-  const reply = (next) => {
-    user.current = true;
-    setTyping(true);
-    later(() => {
-      setTyping(false);
-      setPhase(next);
-    }, 800);
-  };
-
-  const run = () => {
-    user.current = true;
-    setPhase(1);
-    reply(2);
-  };
-
-  const choose = (i) => {
-    setPick(i);
-    reply(3);
-  };
-
-  const pay = () => {
-    setPaying(true);
-    later(() => {
-      setPaying(false);
-      setSheet(false);
-      reply(4);
-    }, 1100);
-  };
-
-  const reset = () => {
+  const clear = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
-    user.current = true;
-    setTyping(false);
-    setSheet(false);
-    setPaying(false);
-    setPick(null);
-    setPhase(0);
   };
 
-  const product = pick === null ? null : copy.products[pick];
-  const granted = phase >= 4 && product?.role;
-  const roleColor = granted ? `hsl(${product.hue} 80% 72%)` : undefined;
-  const stepIndex = phase <= 1 ? 0 : phase === 2 ? 1 : phase === 3 ? 2 : 3;
+  const play = (from) => {
+    clear();
+    let t = 0;
+    for (let i = from; i < script.length; i += 1) {
+      const entry = script[i];
+      const delay = reduced ? 0 : entry.delay ?? 700;
+      if (entry.who === "bot" || entry.who === "mod") {
+        timers.current.push(setTimeout(() => setTyping(true), t + Math.min(150, delay)));
+      }
+      t += delay;
+      const count = i + 1;
+      timers.current.push(
+        setTimeout(() => {
+          setTyping(false);
+          setShown(count);
+          if (entry.gate) setWaiting(true);
+        }, t),
+      );
+      if (entry.gate) break;
+    }
+  };
 
-  const messages = [
-    <Message key="welcome" bot name={copy.bot} app={copy.app} reduced={reduced}>
-      {copy.welcome}
-    </Message>,
-  ];
-  if (phase >= 1) {
-    messages.push(
-      <Message key="cmd" name={copy.user} nameColor={roleColor} reduced={reduced}>
-        <span className="text-[#949ba4]">{copy.used} </span>
-        <span className="rounded bg-accent/20 px-1 font-medium text-accent-soft">{copy.command}</span>
-      </Message>,
-    );
-  }
-  if (phase >= 2) {
-    messages.push(
-      <Message key="menu" bot name={copy.bot} app={copy.app} reduced={reduced}>
-        <div className="mt-1 max-w-[440px] rounded-lg border-l-[3px] border-accent bg-[#2b2d31] p-3">
-          <p className="font-semibold text-white">{copy.menuTitle}</p>
-          <p className="mt-0.5 text-[12.5px] text-[#b5bac1]">{copy.menuText}</p>
-          <ul className="mt-2.5 grid gap-1.5">
-            {copy.products.map((item, i) => (
-              <li key={item.name} className="flex items-center gap-2 rounded-md bg-[#1e1f22] px-2.5 py-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-white">{item.name}</span>
-                  <span className="block truncate text-[11.5px] text-[#949ba4]">
-                    {item.detail} · {item.price}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  ref={phase === 2 && i === 0 ? action : undefined}
-                  disabled={phase !== 2}
-                  onClick={() => choose(i)}
-                  className={`h-7 shrink-0 rounded px-3 text-[12px] font-medium transition-colors duration-200 ease-in-out ${
-                    pick === i ? "bg-success/80 text-black" : "bg-[#4e5058] text-white hover:bg-[#6d6f78] disabled:opacity-50 disabled:hover:bg-[#4e5058]"
-                  }`}
-                >
-                  {copy.buy}
-                </button>
-              </li>
+  const start = () => {
+    user.current = true;
+    setWaiting(false);
+    play(1);
+  };
+
+  const proceed = () => {
+    user.current = true;
+    setWaiting(false);
+    play(shown);
+  };
+
+  const switchScene = (id) => {
+    clear();
+    user.current = true;
+    setScene(id);
+    setShown(1);
+    setTyping(false);
+    setWaiting(false);
+    setReply(null);
+  };
+
+  const toggleRole = (i) => {
+    user.current = true;
+    const has = roles.includes(i);
+    setRoles((list) => (has ? list.filter((r) => r !== i) : [...list, i]));
+    setReply({ key: Date.now(), text: fill(has ? copy.rolesScene.removed : copy.rolesScene.added, { role: copy.rolesScene.options[i] }) });
+  };
+
+  const reset = () => switchScene(scene);
+
+  const topRole = roles.length ? roles[roles.length - 1] : null;
+  const roleColor = topRole === null ? undefined : `hsl(${ROLE_HUES[topRole]} 80% 70%)`;
+  const t = copy.ticketsScene;
+  const m = copy.moderationScene;
+  const r = copy.remindersScene;
+  const o = copy.rolesScene;
+
+  const render = (entry) => {
+    const key = entry.key;
+    if (key === "o0") {
+      return (
+        <Message key={key} who="bot" name={copy.bot} app={copy.app} reduced={reduced}>
+          <Embed title={o.title}>{o.text}</Embed>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {o.options.map((label, j) => (
+              <DiscordButton
+                key={label}
+                tone={roles.includes(j) ? "green" : "grey"}
+                pressed={roles.includes(j)}
+                onClick={() => toggleRole(j)}
+              >
+                {roles.includes(j) && <Check className="size-3.5" aria-hidden="true" />}
+                {label}
+              </DiscordButton>
             ))}
-          </ul>
-        </div>
-      </Message>,
-    );
-  }
-  if (phase >= 3 && product) {
-    messages.push(
-      <Message key="ready" bot name={copy.bot} app={copy.app} reduced={reduced}>
-        <p>{fill(copy.readyText, { name: product.name })}</p>
-        <button
-          type="button"
-          ref={phase === 3 && !sheet ? action : undefined}
-          disabled={phase !== 3}
-          onClick={() => {
-            user.current = true;
-            setSheet(true);
-          }}
-          className="mt-1.5 inline-flex h-8 items-center gap-1.5 rounded bg-accent-strong px-3 text-[12.5px] font-medium text-white transition-[filter] duration-200 ease-in-out hover:brightness-110 disabled:opacity-60"
-        >
-          <CreditCard className="size-3.5" aria-hidden="true" />
-          {copy.pay}
-        </button>
-      </Message>,
-    );
-  }
-  if (phase >= 4 && product) {
-    messages.push(
-      <Message key="done" bot name={copy.bot} app={copy.app} reduced={reduced}>
-        <p className="flex items-start gap-1.5">
-          {product.role ? (
+          </div>
+        </Message>
+      );
+    }
+    if (key === "t0" || key === "m0" || key === "r0") {
+      const text = key === "t0" ? t.intro : key === "m0" ? m.intro : r.intro;
+      return (
+        <Message key={key} who="bot" name={copy.bot} app={copy.app} reduced={reduced}>
+          {text}
+        </Message>
+      );
+    }
+    if (key === "t1" || key === "r1") {
+      const c = key === "t1" ? t : r;
+      return (
+        <Message key={key} who="you" name={copy.user} nameColor={roleColor} reduced={reduced}>
+          <span className="text-[#949ba4]">{copy.used} </span>
+          <span className="rounded bg-accent/20 px-1 font-medium text-accent-soft">{c.command}</span>
+          <span className="ml-1 text-[#b5bac1]">{c.args}</span>
+        </Message>
+      );
+    }
+    if (key === "t2") {
+      const closed = shown >= 5;
+      return (
+        <Message key={key} who="bot" name={copy.bot} app={copy.app} reduced={reduced}>
+          <Embed title={t.openedTitle} color={closed ? "#4e5058" : "#a46bff"}>
+            {t.openedText}
+          </Embed>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <DiscordButton disabled>
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+              {t.claim}
+            </DiscordButton>
+            <DiscordButton tone="red" disabled={!waiting} onClick={proceed} buttonRef={waiting ? action : undefined}>
+              <Lock className="size-3.5" aria-hidden="true" />
+              {t.close}
+            </DiscordButton>
+          </div>
+        </Message>
+      );
+    }
+    if (key === "t3") {
+      return (
+        <Message key={key} who="mod" name={copy.mod} nameColor="hsl(150 70% 65%)" reduced={reduced}>
+          <p className="text-[12px] text-[#949ba4]">{t.claimedNote}</p>
+          {t.claimed}
+        </Message>
+      );
+    }
+    if (key === "t4") {
+      return (
+        <Message key={key} who="bot" name={copy.bot} app={copy.app} reduced={reduced}>
+          <p className="flex items-start gap-1.5">
             <Check className="mt-1 size-3.5 shrink-0 text-success" aria-hidden="true" />
-          ) : (
-            <KeyRound className="mt-1 size-3.5 shrink-0 text-success" aria-hidden="true" />
-          )}
-          <span>
-            {product.role
-              ? fill(copy.grantedRole, { role: product.role })
-              : fill(copy.grantedKey, { code: "SAMPLE-7Q2K-90XD" })}
+            {t.closed}
+          </p>
+        </Message>
+      );
+    }
+    if (key === "m1") {
+      const removed = shown >= 3;
+      return (
+        <Message key={key} who="other" name={m.spammer} reduced={reduced}>
+          <span className={`transition-opacity duration-300 ease-in-out ${removed ? "text-[#949ba4] line-through opacity-60" : ""}`}>
+            {m.spam}
           </span>
+          {removed && <span className="mt-0.5 block text-[11.5px] italic text-[#949ba4]">{m.removed}</span>}
+        </Message>
+      );
+    }
+    if (key === "m3") {
+      return (
+        <Message key={key} who="bot" name={copy.bot} app={copy.app} reduced={reduced}>
+          <Embed title={m.logTitle} color="#da373c">
+            {fill(m.log, { name: m.spammer })}
+          </Embed>
+        </Message>
+      );
+    }
+    if (key === "r2") {
+      return (
+        <Message key={key} who="bot" name={copy.bot} app={copy.app} reduced={reduced}>
+          {r.set}
+        </Message>
+      );
+    }
+    if (key === "r3") {
+      return (
+        <motion.li
+          key={key}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.25, ease: EASE_IN_OUT }}
+          className="flex items-center gap-2 px-4 py-1.5 text-[11px] font-semibold text-[#949ba4]"
+        >
+          <span className="h-px flex-1 bg-white/10" />
+          {r.time}
+          <span className="h-px flex-1 bg-white/10" />
+        </motion.li>
+      );
+    }
+    if (key === "r4") {
+      return (
+        <Message key={key} who="bot" name={copy.bot} app={copy.app} reduced={reduced}>
+          <span className="-mx-1 block rounded border-l-2 border-[#f0b232] bg-[#f0b232]/10 px-1">
+            <span className="rounded bg-accent/25 px-1 font-medium text-accent-soft">{r.mention}</span> {r.ping}
+          </span>
+        </Message>
+      );
+    }
+    return null;
+  };
+
+  const visible = script.slice(0, shown).filter((entry) => entry.who !== "removed");
+  const messages = visible.map(render);
+  if (scene === "roles" && reply) {
+    messages.push(
+      <Message key={reply.key} who="bot" name={copy.bot} app={copy.app} reduced={reduced}>
+        <p className="text-[11.5px] text-[#949ba4]">{o.only}</p>
+        <p className="flex items-start gap-1.5">
+          <Check className="mt-1 size-3.5 shrink-0 text-success" aria-hidden="true" />
+          {reply.text}
         </p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          <span className="inline-flex h-7 items-center gap-1 rounded bg-[#4e5058] px-2.5 text-[12px] text-white">
-            <Receipt className="size-3" aria-hidden="true" />
-            {copy.receipt}
-          </span>
-          <span className="inline-flex h-7 items-center gap-1 rounded bg-[#4e5058] px-2.5 text-[12px] text-white">
-            <FileText className="size-3" aria-hidden="true" />
-            {copy.invoice}
-          </span>
-        </div>
       </Message>,
     );
   }
 
-  const online = [
-    { name: copy.user, you: true },
-    ...copy.members.map((name) => ({ name })),
-  ];
+  const composer = sceneCopy.trigger;
+  const channels = shown >= 3 && scene === "tickets" ? [...copy.channels, t.channel] : copy.channels;
 
   return (
     <div ref={ref} className="panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-        <ol aria-label={copy.stepsLabel} className="flex items-center gap-1.5 text-[11.5px] sm:gap-2 sm:text-[12.5px]">
-          {copy.steps.map((label, i) => (
-            <li
-              key={label}
-              aria-current={i === stepIndex ? "step" : undefined}
-              className={`flex items-center gap-1.5 ${i <= stepIndex ? "text-fg" : "text-subtle"}`}
-            >
-              <span
-                className={`grid size-5 place-items-center rounded-full font-mono text-[10px] transition-colors duration-300 ease-in-out ${
-                  i < stepIndex || phase >= 4 ? "bg-success/20 text-success" : i === stepIndex ? "bg-accent-strong text-white" : "bg-white/[0.06]"
+      <div className="border-b border-line px-3 py-3 sm:px-5">
+        <div
+          role="tablist"
+          aria-label={copy.scenesLabel}
+          className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {copy.scenes.map((item, i) => {
+            const on = item.id === scene;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={`${uid}-tab-${item.id}`}
+                aria-selected={on}
+                aria-controls={`${uid}-chat`}
+                tabIndex={on ? 0 : -1}
+                onClick={() => switchScene(item.id)}
+                onKeyDown={(event) => rovingKeys(event, i, copy.scenes.length, (n) => switchScene(copy.scenes[n].id))}
+                className={`h-8 shrink-0 rounded-full px-3 text-[12.5px] transition-colors duration-200 ease-in-out ${
+                  on ? "bg-white/[0.09] text-fg ring-1 ring-white/15" : "text-muted hover:text-fg"
                 }`}
               >
-                {i < stepIndex || phase >= 4 ? <Check className="size-3" aria-hidden="true" /> : i + 1}
-              </span>
-              <span className={i === stepIndex ? "" : "hidden sm:inline"}>{label}</span>
-            </li>
-          ))}
-        </ol>
-        <SampleBadge>{ui.sample}</SampleBadge>
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="grid h-[460px] bg-[#313338] sm:grid-cols-[64px_minmax(0,1fr)] lg:grid-cols-[64px_180px_minmax(0,1fr)_190px]">
@@ -243,64 +386,59 @@ export default function DiscordShowcase({ copy, ui }) {
         <div className="hidden flex-col bg-[#2b2d31] lg:flex" aria-hidden="true">
           <p className="border-b border-black/30 px-4 py-3 text-[14px] font-semibold text-white">{copy.server}</p>
           <div className="mt-3 grid gap-0.5 px-2 text-[14px]">
-            {copy.channels.map((name) => (
+            {channels.map((name) => (
               <span
                 key={name}
-                className={`flex items-center gap-1.5 rounded px-2 py-1.5 ${name === copy.channel ? "bg-white/[0.07] text-white" : "text-[#949ba4]"}`}
+                className={`flex items-center gap-1.5 rounded px-2 py-1.5 ${name === sceneCopy.channel ? "bg-white/[0.07] text-white" : "text-[#949ba4]"}`}
               >
-                <Hash className="size-4 opacity-70" />
+                {name === t.channel ? <Ticket className="size-4 opacity-70" /> : <Hash className="size-4 opacity-70" />}
                 {name}
               </span>
             ))}
           </div>
         </div>
 
-        <div className="relative flex min-h-0 flex-col">
-          <p className="flex items-center gap-1.5 border-b border-black/30 px-4 py-3 text-[14px] font-semibold text-white">
-            <Hash className="size-4 text-[#949ba4]" aria-hidden="true" />
-            {copy.channel}
-          </p>
+        <div id={`${uid}-chat`} role="tabpanel" aria-labelledby={`${uid}-tab-${scene}`} className="relative flex min-h-0 flex-col">
+          <div className="flex items-center justify-between gap-2 border-b border-black/30 py-2.5 pl-4 pr-2.5">
+            <p className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold text-white">
+              <Hash className="size-4 shrink-0 text-[#949ba4]" aria-hidden="true" />
+              <span className="truncate">{sceneCopy.channel}</span>
+            </p>
+            <SampleBadge>{ui.sample}</SampleBadge>
+          </div>
           <div className="relative flex min-h-0 flex-1 flex-col justify-end overflow-hidden">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-10 bg-gradient-to-b from-[#313338] to-transparent"
-            />
-            <ul role="log" aria-live="polite" aria-label={copy.channel} className="flex flex-col pb-2">
-              <AnimatePresence initial={false}>{messages}</AnimatePresence>
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-10 bg-gradient-to-b from-[#313338] to-transparent" />
+            <ul role="log" aria-live="polite" aria-label={sceneCopy.channel} className="flex flex-col pb-2">
+              <Fragment key={scene}>{messages}</Fragment>
             </ul>
             <p className="h-5 px-4 text-[11.5px] text-[#b5bac1]" aria-live="polite">
               {typing && (
                 <span className="inline-flex items-center gap-1.5">
                   <span className="inline-flex gap-0.5" aria-hidden="true">
                     {[0, 1, 2].map((d) => (
-                      <motion.span
-                        key={d}
-                        className="size-1 rounded-full bg-[#b5bac1]"
-                        animate={reduced ? undefined : { opacity: [0.3, 1, 0.3] }}
-                        transition={{ duration: 1, ease: EASE_IN_OUT, repeat: Infinity, delay: d * 0.15 }}
-                      />
+                      <span key={d} className="sc-typing-dot size-1 rounded-full bg-[#b5bac1]" style={{ animationDelay: `${d * 150}ms` }} />
                     ))}
                   </span>
-                  {copy.typing}
+                  {fill(copy.typing, { name: copy.bot })}
                 </span>
               )}
             </p>
           </div>
           <div className="px-3 pb-3 sm:px-4 sm:pb-4">
-            {phase === 0 && (
+            {composer && !started && (
               <div className="mb-1.5 rounded-lg bg-[#2b2d31] px-3 py-2 text-[12px] text-[#b5bac1]">
-                <span className="font-semibold text-white">{copy.command}</span> {copy.commandHint}
+                <span className="font-semibold text-white">{composer.command ?? composer.label}</span> {composer.hint}
               </div>
             )}
             <div className="flex items-center gap-2 rounded-lg bg-[#383a40] py-1.5 pl-3 pr-1.5">
-              <span className={`min-w-0 flex-1 truncate text-[13.5px] ${phase === 0 ? "text-white" : "text-[#a3a6ae]"}`}>
-                {phase === 0 ? copy.command : copy.placeholder}
+              <span className={`min-w-0 flex-1 truncate text-[13.5px] ${composer && !started ? "text-white" : "text-[#a3a6ae]"}`}>
+                {composer && !started ? composer.text : fill(copy.placeholder, { channel: sceneCopy.channel })}
               </span>
-              {phase === 0 ? (
+              {composer && !started ? (
                 <button
                   type="button"
-                  onClick={run}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent-strong px-3 text-[12.5px] font-medium text-white transition-[filter] duration-200 ease-in-out hover:brightness-110"
+                  onClick={start}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-accent-strong px-3 text-[12.5px] font-medium text-white transition-[filter] duration-200 ease-in-out hover:brightness-110"
                 >
                   <SendHorizontal className="size-3.5" aria-hidden="true" />
                   {copy.send}
@@ -308,108 +446,47 @@ export default function DiscordShowcase({ copy, ui }) {
               ) : (
                 <button
                   type="button"
-                  ref={phase >= 4 ? action : undefined}
+                  ref={finished && started ? action : undefined}
                   onClick={reset}
-                  className="h-8 rounded-md px-3 text-[12.5px] text-[#dbdee1] transition-colors duration-200 ease-in-out hover:bg-white/[0.06]"
+                  disabled={scene === "roles" ? roles.length === 0 && !reply : !finished}
+                  className="h-8 shrink-0 rounded-md px-3 text-[12.5px] text-[#dbdee1] transition-colors duration-200 ease-in-out hover:bg-white/[0.06] disabled:opacity-40"
                 >
                   {ui.replay}
                 </button>
               )}
             </div>
           </div>
-
-          <AnimatePresence>
-            {sheet && product && (
-              <motion.div
-                className="absolute inset-0 z-20 grid place-items-center bg-black/60 p-4"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: reduced ? 0 : 0.25, ease: EASE_IN_OUT }}
-              >
-                <motion.div
-                  role="dialog"
-                  aria-modal="false"
-                  aria-label={copy.sheetTitle}
-                  initial={reduced ? false : { y: 16, scale: 0.97 }}
-                  animate={{ y: 0, scale: 1 }}
-                  exit={{ y: 16, scale: 0.97 }}
-                  transition={{ duration: 0.3, ease: EASE_IN_OUT }}
-                  className="w-full max-w-[300px] rounded-2xl bg-[#f6f7fb] p-4 text-[#1a1b25] shadow-2xl"
-                >
-                  <p className="text-[12px] font-medium text-[#6b6f80]">{copy.sheetTitle}</p>
-                  <p className="mt-1 text-[15px] font-semibold">{product.name}</p>
-                  <p className="text-[22px] font-semibold tracking-tight">{product.price}</p>
-                  <div role="radiogroup" aria-label={copy.methodLabel} className="mt-3 grid grid-cols-3 gap-1.5">
-                    {copy.methods.map((label, i) => {
-                      const Icon = METHOD_ICONS[i];
-                      return (
-                        <button
-                          key={label}
-                          type="button"
-                          role="radio"
-                          aria-checked={method === i}
-                          onClick={() => setMethod(i)}
-                          className={`flex flex-col items-start gap-1 rounded-lg p-2 text-[11.5px] ring-1 transition-colors duration-200 ease-in-out ${
-                            method === i ? "bg-white text-[#3d2a8c] ring-[#7c4dff]" : "text-[#4a4d5c] ring-black/10"
-                          }`}
-                        >
-                          <Icon className="size-3.5" aria-hidden="true" />
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    ref={action}
-                    onClick={pay}
-                    disabled={paying}
-                    className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#6a3df0] text-[14px] font-medium text-white transition-[filter] duration-200 ease-in-out hover:brightness-110"
-                  >
-                    {paying && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
-                    {paying ? copy.paying : fill(copy.sheetPay, { price: product.price })}
-                  </button>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
 
         <div className="hidden flex-col gap-4 bg-[#2b2d31] p-3 lg:flex">
-          {granted && (
+          <div>
+            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#949ba4]">{copy.moderators} 1</p>
+            <p className="mt-1 flex items-center gap-2 rounded px-1 py-1 text-[13.5px] font-medium" style={{ color: "hsl(150 70% 65%)" }}>
+              <span className="size-7 rounded-full" style={{ background: "hsl(150 45% 45%)" }} aria-hidden="true" />
+              {copy.mod}
+            </p>
+          </div>
+          {topRole !== null && (
             <div>
-              <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#949ba4]">{product.role} 1</p>
-              <motion.p
-                layoutId={reduced ? undefined : "member-you"}
-                className="mt-1 flex items-center gap-2 rounded px-1 py-1 text-[13.5px] font-medium"
-                style={{ color: roleColor }}
-              >
+              <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#949ba4]">{o.options[topRole]} 1</p>
+              <p className="mt-1 flex items-center gap-2 rounded px-1 py-1 text-[13.5px] font-medium" style={{ color: roleColor }}>
                 <span className="size-7 rounded-full" style={{ background: "hsl(268 45% 45%)" }} aria-hidden="true" />
                 {copy.user}
-              </motion.p>
+              </p>
             </div>
           )}
           <div>
-            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#949ba4]">
-              {copy.online} {granted ? online.length - 1 : online.length}
-            </p>
+            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[#949ba4]">{copy.online}</p>
             <ul className="mt-1 grid gap-0.5">
-              {online
-                .filter((m) => !(granted && m.you))
-                .map((m, i) => (
-                  <motion.li
-                    key={m.name}
-                    layoutId={m.you && !reduced ? "member-you" : undefined}
-                    className="flex items-center gap-2 rounded px-1 py-1 text-[13.5px] text-[#949ba4]"
-                  >
-                    <span className="size-7 rounded-full" style={{ background: `hsl(${268 + i * 60} 45% 45%)` }} aria-hidden="true" />
-                    {m.name}
-                  </motion.li>
-                ))}
+              {(topRole === null ? [copy.user, ...copy.members] : copy.members).map((name, i) => (
+                <li key={name} className="flex items-center gap-2 rounded px-1 py-1 text-[13.5px] text-[#949ba4]">
+                  <span className="size-7 rounded-full" style={{ background: `hsl(${268 + i * 60} 45% 45%)` }} aria-hidden="true" />
+                  {name}
+                </li>
+              ))}
               <li className="flex items-center gap-2 rounded px-1 py-1 text-[13.5px] text-[#949ba4]">
                 <span className="grid size-7 place-items-center rounded-full bg-accent" aria-hidden="true">
-                  <Receipt className="size-3.5 text-white" />
+                  <Bot className="size-3.5 text-white" />
                 </span>
                 {copy.bot}
                 <span className="rounded bg-accent-strong px-1 text-[9.5px] font-semibold leading-4 text-white">{copy.app}</span>

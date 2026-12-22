@@ -1,45 +1,40 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
-import { BLUR_EASE, EASE_IN_OUT, blurPulse } from "@/lib/motion";
-import useReveal from "@/components/motion/useReveal";
+import { useEffect, useRef } from "react";
+import { markShown, revealOnce } from "@/components/motion/useReveal";
 
-const ITEM = {
-  hidden: { opacity: 0, y: 12, scale: 0.96 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.34, ease: EASE_IN_OUT } },
-};
+const DURATION = 0.55;
+const BUDGET = 0.9;
+const STEP_MIN = 0.04;
+const STEP_MAX = 0.07;
 
-const ITEM_BLUR = {
-  hidden: ITEM.hidden,
-  show: {
-    ...ITEM.show,
-    filter: blurPulse(4),
-    transitionEnd: { filter: "none" },
-    transition: { duration: 0.34, ease: EASE_IN_OUT, filter: { duration: 0.34, ease: BLUR_EASE } },
-  },
-};
+const ms = (s) => `${Math.round(s * 1000)}ms`;
 
-export function Stagger({ as = "div", stagger = 0.03, delay = 0, amount = 0.3, className = "", children, ...rest }) {
-  const Tag = motion[as];
-  const [ref, shown] = useReveal({ amount, margin: "0px 0px -6% 0px" });
+export function Stagger({ as: Tag = "div", stagger = 0.05, delay = 0, amount, className = "", children, ...rest }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || node.hasAttribute("data-shown")) return;
+    const items = [...node.querySelectorAll("[data-stagger-item]")].filter(
+      (item) => item.parentElement?.closest("[data-stagger]") === node
+    );
+    const room = Math.max(0, BUDGET - DURATION - delay);
+    const fit = items.length > 1 ? room / (items.length - 1) : STEP_MAX;
+    const step = Math.max(STEP_MIN, Math.min(stagger, STEP_MAX, fit));
+    items.forEach((item, i) => item.style.setProperty("--sd", ms(delay + Math.min(i * step, room))));
+    return revealOnce(node, (instant) => markShown(node, instant));
+  }, [stagger, delay]);
+
   return (
-    <Tag
-      ref={ref}
-      className={className}
-      initial="hidden"
-      animate={shown ? "show" : "hidden"}
-      variants={{ hidden: {}, show: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
-      {...rest}
-    >
+    <Tag ref={ref} data-stagger="" className={className} {...rest}>
       {children}
     </Tag>
   );
 }
 
-export function StaggerItem({ as = "div", className = "", children, ...rest }) {
-  const Tag = motion[as];
-  const reduced = useReducedMotion();
+export function StaggerItem({ as: Tag = "div", className = "", children, ...rest }) {
   return (
-    <Tag variants={reduced ? ITEM : ITEM_BLUR} className={className} {...rest}>
+    <Tag data-stagger-item="" className={className} {...rest}>
       {children}
     </Tag>
   );

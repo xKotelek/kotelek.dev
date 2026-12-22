@@ -57,45 +57,42 @@ export default function HoverMeSVG({ staticLabel = false, lang = "en" }) {
   }, [isTouch, lang]);
 
   return (
-    <svg
-      ref={svgRef}
-      viewBox="0 0 300 300"
-      className="hover-ring absolute w-full h-full animate-spin-slow"
-      aria-hidden="true"
-    >
-      <defs>
-        <path
-          id="circlePath"
-          d="M 150, 150
-             m -120, 0
-             a 120,120 0 1,1 240,0
-             a 120,120 0 1,1 -240,0"
-        />
-      </defs>
-      <text
-        className="hover-ring-label"
-        data-active={!staticLabel}
-        data-size={actionSize}
-        fill="#a46bff"
-        fontSize={actionSize}
-        fontWeight="bold"
-      >
-        <textPath href="#circlePath" startOffset="0%">
-          {isTouch ? label.tap : label.hover}
-        </textPath>
-      </text>
-      <text
-        className="hover-ring-label"
-        data-active={staticLabel}
-        data-size="15.6"
-        fill="#a46bff"
-        fontSize="15.6"
-        fontWeight="bold"
-      >
-        <textPath href="#circlePath" startOffset="0%">
-          {label.skills}
-        </textPath>
-      </text>
-    </svg>
+    <span className="hover-ring absolute inset-0 animate-spin-slow" aria-hidden="true">
+      <svg ref={svgRef} viewBox="0 0 300 300" className="absolute inset-0 h-full w-full">
+        <defs>
+          <path
+            id="circlePath"
+            d="M 150, 150
+               m -120, 0
+               a 120,120 0 1,1 240,0
+               a 120,120 0 1,1 -240,0"
+          />
+        </defs>
+        <text
+          className="hover-ring-label"
+          data-active={!staticLabel}
+          data-size={actionSize}
+          fill="#a46bff"
+          fontSize={actionSize}
+          fontWeight="bold"
+        >
+          <textPath href="#circlePath" startOffset="0%">
+            {isTouch ? label.tap : label.hover}
+          </textPath>
+        </text>
+        <text
+          className="hover-ring-label"
+          data-active={staticLabel}
+          data-size="15.6"
+          fill="#a46bff"
+          fontSize="15.6"
+          fontWeight="bold"
+        >
+          <textPath href="#circlePath" startOffset="0%">
+            {label.skills}
+          </textPath>
+        </text>
+      </svg>
+    </span>
   );
 }

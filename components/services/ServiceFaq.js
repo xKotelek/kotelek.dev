@@ -45,7 +45,7 @@ export default function ServiceFaq({ items }) {
                 <span>{item.q}</span>
                 <span
                   aria-hidden="true"
-                  className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ring-1 transition-[rotate,background-color,color,box-shadow] duration-300 ease-in-out motion-reduce:transition-none ${
+                  className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ring-1 transition-[rotate,background-color,color] duration-300 ease-in-out motion-reduce:transition-none ${
                     on ? "rotate-45 bg-accent/15 text-accent-soft ring-accent/50" : "text-subtle ring-white/10 group-hover:text-fg"
                   }`}
                 >
@@ -58,14 +58,14 @@ export default function ServiceFaq({ items }) {
               role="region"
               aria-labelledby={button}
               inert={!on}
-              className={`grid transition-[grid-template-rows,opacity] duration-[350ms] ease-in-out motion-reduce:transition-none ${
-                on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              className={`grid transition-[grid-template-rows,opacity] ease-in-out motion-reduce:transition-none ${
+                on ? "grid-rows-[1fr] opacity-100 duration-300" : "grid-rows-[0fr] opacity-0 duration-200"
               }`}
             >
               <div className="min-h-0 overflow-hidden">
                 <p
-                  className={`max-w-2xl pb-6 pr-8 text-[15px] leading-relaxed text-muted transition-[translate,filter] duration-[350ms] ease-in-out motion-reduce:transition-none ${
-                    on ? "translate-y-0 blur-none" : "-translate-y-1.5 blur-[2px] motion-reduce:translate-y-0 motion-reduce:blur-none"
+                  className={`max-w-2xl pb-6 pr-8 text-[15px] leading-relaxed text-muted transition-[translate] ease-in-out motion-reduce:transition-none ${
+                    on ? "translate-y-0 duration-300" : "-translate-y-1.5 duration-200 motion-reduce:translate-y-0"
                   }`}
                 >
                   {item.a}

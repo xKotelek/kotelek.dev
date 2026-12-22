@@ -22,7 +22,7 @@ export default function ServiceFinder({ label, items, panels }) {
               tabIndex={on ? 0 : -1}
               onClick={() => setActive(i)}
               onKeyDown={(event) => rovingKeys(event, i, items.length, setActive, true)}
-              className={`group relative flex items-center gap-3 rounded-full px-4 py-2.5 text-left text-[14px] ring-1 transition-[background-color,color,box-shadow] duration-200 ease-in-out lg:rounded-2xl lg:px-5 lg:py-4 lg:text-[16px] ${
+              className={`group relative flex items-center gap-3 rounded-full px-4 py-2.5 text-left text-[14px] ring-1 transition-[background-color,color] duration-200 ease-in-out lg:rounded-2xl lg:px-5 lg:py-4 lg:text-[16px] ${
                 on
                   ? "bg-accent/[0.12] text-fg ring-accent/50 shadow-[0_10px_40px_-20px_rgb(164_107_255/0.9)]"
                   : "bg-white/[0.02] text-muted ring-white/[0.08] hover:bg-white/[0.04] hover:text-fg"
@@ -53,8 +53,10 @@ export default function ServiceFinder({ label, items, panels }) {
               aria-labelledby={`${uid}-tab-${i}`}
               aria-hidden={!on}
               inert={!on}
-              className={`[grid-area:1/1] transition-[opacity,translate,filter] duration-[400ms] ease-in-out motion-reduce:transition-none ${
-                on ? "opacity-100" : "pointer-events-none translate-y-2 opacity-0 blur-[3px] motion-reduce:translate-y-0 motion-reduce:blur-none"
+              className={`[grid-area:1/1] transition-[opacity,translate] ease-in-out motion-reduce:transition-none ${
+                on
+                  ? "opacity-100 duration-300"
+                  : "pointer-events-none translate-y-2 opacity-0 duration-200 motion-reduce:translate-y-0"
               }`}
             >
               {panel}

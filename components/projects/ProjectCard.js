@@ -4,7 +4,7 @@ import { useReducedMotion } from "motion/react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { projectFor } from "@/lib/projects";
 import { caseStudyPath } from "@/lib/paths";
-import { useProjectDialog } from "@/components/projects/ProjectDialog";
+import { useProjectCard, useProjectDialog } from "@/components/projects/ProjectDialog";
 import BrowserFrame from "@/components/projects/BrowserFrame";
 import PhoneFan from "@/components/projects/PhoneFan";
 import ProjectMark from "@/components/projects/ProjectMark";
@@ -49,7 +49,8 @@ const VARIANTS = {
 
 export default function ProjectCard({ slug, variant = "default", priority = false, className = "", lang }) {
   const dialog = useProjectDialog();
-  const { open, selected, exiting, returned } = dialog;
+  const { open } = dialog;
+  const { isOpen, returned } = useProjectCard(slug);
   const locale = lang ?? dialog.lang ?? "en";
   const t = projectUi(locale);
   const project = projectFor(slug, locale);
@@ -64,7 +65,6 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   const reduced = useReducedMotion();
   const isApp = project.platform === "mobile";
   const v = VARIANTS[isApp && variant === "default" ? "app" : variant];
-  const isOpen = selected === slug || exiting.includes(slug);
   const active = !isOpen && (hovered || focused || (touch && centered));
   const phones = isApp || project.phones ? fanItems(project) : null;
   const shots = project.shots;
@@ -73,7 +73,9 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
 
   useEffect(() => {
     if (!playing) return;
-    const interval = setInterval(() => setShot((s) => (s + 1) % count), SLIDE_MS);
+    const interval = setInterval(() => {
+      if (!document.hidden) setShot((s) => (s + 1) % count);
+    }, SLIDE_MS);
     return () => clearInterval(interval);
   }, [playing, count]);
 
@@ -155,135 +157,137 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
         "--accent": project.accent,
         "--slide": `${SLIDE_MS}ms`,
       }}
-      className={`project-card group relative w-full overflow-hidden ${v.card} ${className}`}
+      className={`project-card group relative w-full ${v.card} ${className}`}
     >
-      <span className="card-tint" aria-hidden="true" />
-      <span className="card-spotlight" aria-hidden="true" />
+      <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
+        <span className="card-tint" aria-hidden="true" />
+        <span className="card-spotlight" aria-hidden="true" />
 
-      <div className={`relative flex flex-col ${isApp ? "" : "z-10"} ${v.content}`}>
-        <div className="flex items-center gap-3">
-          <ProjectMark project={project} size={variant === "compact" ? 34 : 40} data-morph="mark" />
-          <div className="min-w-0">
-            <h3 data-morph="title" className={`w-fit truncate font-semibold tracking-[-0.03em] ${titleSize}`}>{name}</h3>
-            {variant === "compact" && (
-              <p className="card-fade truncate font-mono text-xs text-subtle">{project.domain}</p>
-            )}
-            {isApp && variant !== "compact" && (
-              <div className="card-fade mt-1.5 flex flex-wrap gap-1.5">
-                <TechChip id="ios" size="sm" />
-                <TechChip id="android" size="sm" />
-              </div>
-            )}
+        <div className={`relative flex flex-col ${isApp ? "" : "z-10"} ${v.content}`}>
+          <div className="flex items-center gap-3">
+            <ProjectMark project={project} size={variant === "compact" ? 34 : 40} data-morph="mark" />
+            <div className="min-w-0">
+              <h3 data-morph="title" className={`w-fit truncate font-semibold tracking-[-0.03em] ${titleSize}`}>{name}</h3>
+              {variant === "compact" && (
+                <p className="card-fade truncate font-mono text-xs text-subtle">{project.domain}</p>
+              )}
+              {isApp && variant !== "compact" && (
+                <div className="card-fade mt-1.5 flex flex-wrap gap-1.5">
+                  <TechChip id="ios" size="sm" />
+                  <TechChip id="android" size="sm" />
+                </div>
+              )}
+            </div>
+            <span
+              aria-hidden="true"
+              className="card-arrow card-fade ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.04] text-muted shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
+            >
+              <ArrowUpRight className="size-[18px]" />
+            </span>
           </div>
-          <span
-            aria-hidden="true"
-            className="card-arrow card-fade ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.04] text-muted shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
-          >
-            <ArrowUpRight className="size-[18px]" />
-          </span>
+
+          {isApp && variant !== "compact" && (
+            <div className="pointer-events-none relative z-30 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <StoreButtons project={project} lang={locale} size="sm" itemClassName="pointer-events-auto" />
+              {project.downloads && <p className="text-[13px] text-muted">{project.downloads}</p>}
+            </div>
+          )}
+
+          {variant !== "compact" && (
+            <p data-morph="text" className="card-fade mt-4 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
+              {project.summary}
+            </p>
+          )}
+
+          {variant === "feature" && (
+            <>
+              <div className="card-fade mt-5 flex flex-wrap gap-1.5">
+                {project.stack.map((id) => (
+                  <TechChip key={id} id={id} size="sm" />
+                ))}
+              </div>
+              <ul className="card-highlights mt-7 hidden flex-col gap-2.5 md:flex" aria-hidden="true">
+                {project.highlights.map((item, i) => (
+                  <li key={item} style={{ "--i": i }} className="flex items-center gap-2.5 text-[15px] text-fg/85">
+                    <span className="grid size-5 place-items-center rounded-full bg-accent/15 text-accent-soft">
+                      <Check className="size-3" strokeWidth={3} />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
 
-        {isApp && variant !== "compact" && (
-          <div className="pointer-events-none relative z-30 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <StoreButtons project={project} lang={locale} size="sm" itemClassName="pointer-events-auto" />
-            {project.downloads && <p className="text-[13px] text-muted">{project.downloads}</p>}
-          </div>
-        )}
-
-        {variant !== "compact" && (
-          <p data-morph="text" className="card-fade mt-4 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
-            {project.summary}
+        {variant === "feature" && (
+          <p className="card-fade absolute bottom-10 left-10 z-10 hidden items-center gap-2 text-sm text-subtle md:flex">
+            <span className="size-1.5 rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--accent)]" />
+            {project.domain}
           </p>
         )}
 
-        {variant === "feature" && (
-          <>
-            <div className="card-fade mt-5 flex flex-wrap gap-1.5">
-              {project.stack.map((id) => (
-                <TechChip key={id} id={id} size="sm" />
-              ))}
+        <div data-morph="frame" className={`pointer-events-none absolute ${v.frame}`}>
+          {phones ? (
+            <div className="app-stage">
+              <PhoneFan shots={phones} decorative="rest" priority={priority} on={active} paused={isOpen} />
             </div>
-            <ul className="card-highlights mt-7 hidden flex-col gap-2.5 md:flex" aria-hidden="true">
+          ) : (
+            <div className="card-frame-inner h-full">
+              <BrowserFrame
+                shots={shots}
+                index={shot}
+                load={primed ? count : 1}
+                domain={project.domain}
+                sizes={v.sizes}
+                priority={priority}
+                instant={isOpen}
+                fill
+              />
+            </div>
+          )}
+        </div>
+
+        {touch ? (
+          count > 1 && (
+            <div className="touch-progress" data-variant={variant} aria-hidden="true">
+              {progress}
+            </div>
+          )
+        ) : (
+          <div
+            className={`quick-look ${variant === "feature" ? "md:hidden" : ""}`}
+            data-variant={variant}
+            aria-hidden="true"
+          >
+            {count > 1 && progress}
+            <ul className="ql-highlights">
               {project.highlights.map((item, i) => (
-                <li key={item} style={{ "--i": i }} className="flex items-center gap-2.5 text-[15px] text-fg/85">
-                  <span className="grid size-5 place-items-center rounded-full bg-accent/15 text-accent-soft">
-                    <Check className="size-3" strokeWidth={3} />
-                  </span>
+                <li key={item} style={{ "--i": i }}>
+                  <Check className="size-3.5 shrink-0 text-accent-soft" strokeWidth={2.6} />
                   {item}
                 </li>
               ))}
             </ul>
-          </>
-        )}
-      </div>
-
-      {variant === "feature" && (
-        <p className="card-fade absolute bottom-10 left-10 z-10 hidden items-center gap-2 text-sm text-subtle md:flex">
-          <span className="size-1.5 rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--accent)]" />
-          {project.domain}
-        </p>
-      )}
-
-      <div data-morph="frame" className={`pointer-events-none absolute ${v.frame}`}>
-        {phones ? (
-          <div className="app-stage">
-            <PhoneFan shots={phones} decorative="rest" priority={priority} on={active} paused={isOpen} />
-          </div>
-        ) : (
-          <div className="card-frame-inner h-full">
-            <BrowserFrame
-              shots={shots}
-              index={shot}
-              load={primed ? count : 1}
-              domain={project.domain}
-              sizes={v.sizes}
-              priority={priority}
-              instant={isOpen}
-              fill
-            />
-          </div>
-        )}
-      </div>
-
-      {touch ? (
-        count > 1 && (
-          <div className="touch-progress" data-variant={variant} aria-hidden="true">
-            {progress}
-          </div>
-        )
-      ) : (
-        <div
-          className={`quick-look ${variant === "feature" ? "md:hidden" : ""}`}
-          data-variant={variant}
-          aria-hidden="true"
-        >
-          {count > 1 && progress}
-          <ul className="ql-highlights">
-            {project.highlights.map((item, i) => (
-              <li key={item} style={{ "--i": i }}>
-                <Check className="size-3.5 shrink-0 text-accent-soft" strokeWidth={2.6} />
-                {item}
-              </li>
-            ))}
-          </ul>
-          {variant !== "compact" && (
-            <div className="ql-foot">
-              <div className="flex min-w-0 flex-wrap gap-1.5">
-                {project.stack.slice(0, 3).map((id) => (
-                  <TechChip key={id} id={id} size="sm" />
-                ))}
-                {project.stack.length > 3 && (
-                  <span className="tech-chip tech-chip-sm">+{project.stack.length - 3}</span>
-                )}
+            {variant !== "compact" && (
+              <div className="ql-foot">
+                <div className="flex min-w-0 flex-wrap gap-1.5">
+                  {project.stack.slice(0, 3).map((id) => (
+                    <TechChip key={id} id={id} size="sm" />
+                  ))}
+                  {project.stack.length > 3 && (
+                    <span className="tech-chip tech-chip-sm">+{project.stack.length - 3}</span>
+                  )}
+                </div>
+                <span className="ql-open">
+                  {t.details}
+                  <ArrowUpRight className="size-3.5" />
+                </span>
               </div>
-              <span className="ql-open">
-                {t.details}
-                <ArrowUpRight className="size-3.5" />
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
 
       <a
         ref={linkRef}

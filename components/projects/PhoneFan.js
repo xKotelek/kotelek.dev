@@ -8,6 +8,12 @@ import { EASE_IN_OUT } from "@/lib/motion";
 
 const HOLD_TOP = 1.1;
 const HOLD_END = 1.4;
+const SCREEN = 2.165;
+
+const legFor = (travel) => Math.min(7, 2.6 + travel * 3.2);
+
+const sharedLeg = (shots) =>
+  legFor(Math.max(0, ...shots.map((shot) => (shot.h ?? 1299) / (shot.w ?? 600) / SCREEN - 1)));
 
 const altFor = (shot, i, decorative) => (decorative === true || (decorative === "rest" && i > 0) ? "" : shot.alt);
 
@@ -18,7 +24,7 @@ const offsetOf = (el) => {
 
 const lift = (y) => `translate3d(0, ${y.toFixed(1)}px, 0)`;
 
-function useTour(imgRef, screenRef, on, paused) {
+function useTour(imgRef, screenRef, on, paused, fixedLeg) {
   const live = useRef(null);
 
   useEffect(() => {
@@ -43,7 +49,7 @@ function useTour(imgRef, screenRef, on, paused) {
     };
 
     if (on && travel > 8) {
-      const leg = Math.min(7, 2.6 + (travel / height) * 3.2);
+      const leg = fixedLeg ?? legFor(travel / height);
       const cycle = () => {
         if (cancelled) return;
         const total = HOLD_TOP + leg + HOLD_END + leg;
@@ -67,7 +73,7 @@ function useTour(imgRef, screenRef, on, paused) {
     return () => {
       cancelled = true;
     };
-  }, [on, paused]);
+  }, [on, paused, fixedLeg]);
 
   useEffect(() => () => live.current?.stop(), []);
 }
@@ -81,6 +87,7 @@ export function DeviceFrame({
   tour = "self",
   on = false,
   paused = false,
+  leg,
   className = "",
   ...rest
 }) {
@@ -99,7 +106,7 @@ export function DeviceFrame({
     return () => io.disconnect();
   }, [self, touch]);
 
-  useTour(imgRef, screenRef, self ? (touch ? seen : hovered) : on, paused);
+  useTour(imgRef, screenRef, self ? (touch ? seen : hovered) : on, paused, self ? undefined : leg);
 
   return (
     <div
@@ -212,6 +219,7 @@ export default function PhoneFan({
   labels = null,
 }) {
   const items = shots.slice(0, 3);
+  const leg = sharedLeg(items);
 
   if (layout === "row") {
     return <PhoneRow items={items} sizes={sizes} decorative={decorative} priority={priority} labels={labels} />;
@@ -230,6 +238,7 @@ export default function PhoneFan({
           tour="parent"
           on={on}
           paused={paused}
+          leg={leg}
           data-src={shot.src}
           className={`phone-fan-${i}`}
         />

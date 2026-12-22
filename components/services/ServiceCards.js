@@ -25,7 +25,7 @@ export default function ServiceCards({ services, lang, compact = false }) {
             <StaggerItem as="li" key={service.slug}>
               <Link
                 href={copy.path}
-                className="group panel flex items-center gap-4 px-5 py-4 transition-shadow hover:shadow-[inset_0_0_0_1px_rgb(164_107_255/0.4)]"
+                className="group panel ring-hover flex items-center gap-4 px-5 py-4"
               >
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-accent-soft ring-1 ring-white/10">
                   <Icon className="size-4" aria-hidden="true" />
@@ -49,7 +49,7 @@ export default function ServiceCards({ services, lang, compact = false }) {
           <StaggerItem as="li" key={service.slug} className={spanClass(i, services.length)}>
             <Link
               href={copy.path}
-              className="group panel flex h-full flex-col p-6 transition-shadow hover:shadow-[inset_0_0_0_1px_rgb(164_107_255/0.4)] sm:p-7"
+              className="group panel ring-hover flex h-full flex-col p-6 sm:p-7"
             >
               <span className="flex items-center justify-between">
                 <span className="grid size-10 place-items-center rounded-xl bg-white/[0.04] text-accent-soft ring-1 ring-white/10">

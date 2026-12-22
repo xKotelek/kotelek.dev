@@ -1,3 +1,14 @@
+"use client";
+import { useEffect, useState } from "react";
+
+let hydrated = false;
+
 export default function Template({ children }) {
-  return <div className="page-enter">{children}</div>;
+  const [soft] = useState(() => hydrated);
+
+  useEffect(() => {
+    hydrated = true;
+  }, []);
+
+  return <div className={soft ? "page-enter" : undefined}>{children}</div>;
 }

@@ -1,0 +1,20 @@
+@keyframes sc-typing {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.sc-typing-dot {
+  animation: sc-typing 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-typing-dot {
+    animation: none;
+    opacity: 0.7;
+  }
+}

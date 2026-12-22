@@ -48,7 +48,7 @@ export default function CopyEmail({ email, lang = "en" }) {
             initial={{ opacity: 0, scale: 0.6, filter: "blur(3px)" }}
             animate={{ opacity: 1, scale: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
             exit={{ opacity: 0, scale: 0.6, filter: ["blur(0px)", "blur(3px)"] }}
-            transition={{ duration: 0.11, ease: EASE }}
+            transition={{ duration: 0.16, ease: EASE }}
             className={copied ? "text-success" : ""}
           >
             {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}

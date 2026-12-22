@@ -2,10 +2,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import { motion, useScroll } from "motion/react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { useIntroReady } from "@/components/motion/useReveal";
-import { EASE_IN_OUT, INDICATOR_TRANSITION } from "@/lib/motion";
+import { INDICATOR_TRANSITION } from "@/lib/motion";
 
 const SWITCH = {
   en: { code: "PL", lang: "pl", label: "PL, przejdź do polskiej wersji strony" },
@@ -19,6 +19,8 @@ const COPY = {
 
 const SWITCH_CLASS =
   "shrink-0 rounded-full px-1.5 py-1.5 font-mono text-[12px] tracking-[0.06em] text-subtle transition-colors duration-125 hover:bg-white/[0.05] hover:text-fg min-[390px]:px-2 sm:px-2.5";
+
+let mountedOnce = false;
 
 function publicPath(pathname) {
   if (pathname === "/en") return "/";
@@ -70,24 +72,66 @@ export default function Nav({
   const [hovered, setHovered] = useState(null);
   const [hidden, setHidden] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
-  const { scrollYProgress } = useScroll();
+  const [entering] = useState(() => !mountedOnce);
+  const progressRef = useRef(null);
+  const hiddenRef = useRef(false);
   const copy = COPY[lang];
   const other = SWITCH[lang];
   const switchHref = counterparts[pathname] ?? home[other.lang];
   const keepProject = pathname === projects[lang];
 
   useEffect(() => {
+    mountedOnce = true;
+  }, []);
+
+  useEffect(() => {
+    hiddenRef.current = hidden;
+  }, [hidden]);
+
+  useEffect(() => {
+    const bar = progressRef.current;
+    const native = CSS.supports?.("animation-timeline: scroll()");
+    const root = document.documentElement;
+    let max = 0;
     let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 12);
-      if (Math.abs(y - last) < 6) return;
-      setHidden(y > last && y > 160);
-      last = y;
+    let atTop = null;
+    let frame = 0;
+    const measure = () => {
+      max = root.scrollHeight - window.innerHeight;
     };
-    onScroll();
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      if (atTop !== y <= 12) {
+        atTop = y <= 12;
+        setScrolled(!atTop);
+      }
+      if (!native && bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max).toFixed(4) : 0})`;
+      if (Math.abs(y - last) < 6) return;
+      const next = y > last && y > 160;
+      last = y;
+      if (next !== hiddenRef.current) setHidden(next);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const resize = native
+      ? null
+      : new ResizeObserver(() => {
+          measure();
+          onScroll();
+        });
+    if (resize) {
+      measure();
+      resize.observe(root);
+    }
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => setHidden(false), [pathname]);
@@ -104,17 +148,16 @@ export default function Nav({
   }, [ready, warm, router]);
 
   return (
-    <motion.header
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-2.5 pt-3 sm:px-3 sm:pt-5"
-      animate={{ y: hidden && !focusWithin ? "-130%" : "0%" }}
-      transition={{ duration: 0.28, ease: EASE_IN_OUT }}
+    <header
+      className="site-header pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-2.5 pt-3 sm:px-3 sm:pt-5"
+      data-hidden={hidden && !focusWithin}
       onFocus={() => setFocusWithin(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocusWithin(false)}
     >
       <nav
         aria-label={copy.main}
         data-scrolled={scrolled}
-        className="site-nav enter pointer-events-auto relative flex max-w-full items-center gap-0.5 overflow-hidden rounded-full p-1 sm:gap-1 sm:p-1.5"
+        className={`site-nav${entering ? " enter" : ""} pointer-events-auto relative flex max-w-full items-center gap-0.5 overflow-hidden rounded-full p-1 sm:gap-1 sm:p-1.5`}
         style={{ "--d": "30ms" }}
       >
         <Link
@@ -177,12 +220,12 @@ export default function Nav({
           <SwitchLink href={switchHref} other={other} />
         )}
 
-        <motion.span
+        <span
+          ref={progressRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-5 bottom-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent"
-          style={{ scaleX: scrollYProgress, originX: 0 }}
+          className="nav-progress pointer-events-none absolute inset-x-5 bottom-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent"
         />
       </nav>
-    </motion.header>
+    </header>
   );
 }

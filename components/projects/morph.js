@@ -3,7 +3,8 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 const BLUR_GAIN = 0.06;
 const BLUR_MAX = 2.5;
-const FADE_BLUR = 2.5;
+const HERO_SEEN = 0.5;
+const LIFT = 18;
 
 const PHASES = {
   open: {
@@ -22,6 +23,11 @@ const PHASES = {
   },
 };
 
+const LAYERS = {
+  morph: { bg: [0, 0.24], card: [0.1, 0.22] },
+  through: { bg: [0.2, 0.42], card: [0.18, 0.44], content: [0.42, 0.58] },
+};
+
 const box = (el) => {
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, w: r.width, h: r.height };
@@ -30,6 +36,11 @@ const box = (el) => {
 const mix = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
 
 const shown = (el) => Boolean(el) && el.getClientRects().length > 0;
+
+function seen(r, floor, P) {
+  if (!r || r.h <= 0) return 0;
+  return Math.max(0, Math.min(r.y + r.h, P.y + P.h) - Math.max(r.y, floor)) / r.h;
+}
 
 function metrics(el) {
   const cs = getComputedStyle(el);
@@ -83,18 +94,24 @@ export function settleImages(images, ms) {
   return Promise.race([Promise.all(jobs), new Promise((resolve) => setTimeout(resolve, ms))]);
 }
 
-export function measureMorph({ card, panel, shell, layer, clones, backdrop, bg, isApp, dir = "open" }) {
+export function measureMorph({ card, panel, shell, layer, clones, backdrop, bg, scroller, isApp, dir = "open" }) {
   if (!canMorph(card) || !panel || !shell || !layer || !clones || !backdrop || !bg) return null;
   const ph = PHASES[dir];
   const P = box(panel);
   const C = box(card);
   const stage = card.querySelector(isApp ? ".app-stage" : ".browser-frame");
   const S = stage ? box(stage) : C;
-  const inView = (r) => r.h > 0 && r.y + r.h > P.y + 24 && r.y < P.y + P.h - 24;
+  const bar = panel.querySelector(".modal-bar");
+  const B = bar ? box(bar) : null;
+  const floor = B ? Math.max(P.y, B.y + B.h) : P.y;
+  const hero = panel.querySelector(isApp ? ".phone-row" : "[data-gallery-frame]");
+  const through = dir === "close" && seen(hero ? box(hero) : null, floor, P) < HERO_SEEN;
+  const inView = (r) => r.h > 0 && r.y + r.h > floor + 8 && r.y < P.y + P.h - 24;
   const pairs = [];
   const flips = [];
   const fades = [];
   const hidden = [];
+  const ghosts = [];
   let Q = P;
 
   if (isApp) {
@@ -108,21 +125,22 @@ export function measureMorph({ card, panel, shell, layer, clones, backdrop, bg, 
     for (const el of layer.querySelectorAll("[data-ghost-phone]")) {
       const f = from.find((e) => e.dataset.src === el.dataset.src);
       const t = to.find((e) => e.dataset.src === el.dataset.src);
-      const ok = Boolean(f && t) && inView(box(t));
-      el.style.display = ok ? "" : "none";
+      const T = !through && f && t ? box(t) : null;
+      const ok = Boolean(T) && inView(T);
+      ghosts.push([el, ok]);
       if (ok) {
         const img = el.querySelector(".device-img");
-        pairs.push({ kind: "phone", el, img, ra: scrollOf(f), rb: scrollOf(t), a: phonePose(f), b: box(t), target: t });
+        pairs.push({ kind: "phone", el, img, ra: scrollOf(f), rb: scrollOf(t), a: phonePose(f), b: T, target: t });
       }
     }
   } else {
     const el = layer.querySelector("[data-ghost-web]");
     const f = card.querySelector(".browser-frame");
     const t = panel.querySelector("[data-gallery-frame]");
-    if (el && f && t) {
-      const T = box(t);
-      const ok = inView(T);
-      el.style.display = ok ? "" : "none";
+    if (el) {
+      const T = !through && f && t ? box(t) : null;
+      const ok = Boolean(T) && inView(T);
+      ghosts.push([el, ok]);
       if (ok) pairs.push({ kind: "web", el, a: box(f), b: T, target: t });
     }
   }
@@ -130,24 +148,37 @@ export function measureMorph({ card, panel, shell, layer, clones, backdrop, bg, 
   const base = layer.querySelector("[data-ghost-stage]");
   const shade = layer.querySelector("[data-ghost-shade]");
   const scene = isApp && pairs.length && base && shade ? { base, shade } : null;
-  for (const el of [base, shade]) if (el) el.style.display = scene ? "" : "none";
 
   const frame = card.querySelector('[data-morph="frame"]');
   if (frame && pairs.length) hidden.push(frame);
 
-  for (const key of ["mark", "title", "text"]) {
+  const texts = [];
+  for (const key of through ? [] : ["mark", "title", "text"]) {
     const to = panel.querySelector(`[data-morph="${key}"]`);
     if (!shown(to) || !inView(box(to))) continue;
     const from = card.querySelector(`[data-morph="${key}"]`);
     if (!shown(from)) {
+      texts.push({ key, to });
+      continue;
+    }
+    texts.push({ key, to, from, A: box(from), B: box(to), ma: metrics(from), mb: metrics(to) });
+  }
+
+  const ins = through
+    ? []
+    : [...panel.querySelectorAll("[data-morph-in]")].filter(shown).map((el) => ({ el, n: Number(el.dataset.morphIn || 0) }));
+
+  for (const [el, ok] of ghosts) el.style.display = ok ? "" : "none";
+  for (const el of [base, shade]) if (el) el.style.display = scene ? "" : "none";
+
+  for (const { key, to, from, A, B, ma, mb } of texts) {
+    if (!from) {
       const lead = flips.find((f) => f.mode === "to");
       if (lead) flips.push({ mode: "follow", el: to, lead });
-      else fades.push({ el: to, win: ph.fade(1), blur: FADE_BLUR });
+      else fades.push({ el: to, win: ph.fade(1), lift: LIFT });
       continue;
     }
     hidden.push(from);
-    const A = box(from);
-    const B = box(to);
 
     if (key === "mark") {
       to.style.transformOrigin = "0 0";
@@ -155,8 +186,6 @@ export function measureMorph({ card, panel, shell, layer, clones, backdrop, bg, 
       continue;
     }
 
-    const ma = metrics(from);
-    const mb = metrics(to);
     const s = ma.fs / mb.fs;
     const a = { x: A.x, y: A.y + ma.lh / 2 };
     const b = { x: B.x, y: B.y + mb.lh / 2 };
@@ -181,17 +210,15 @@ export function measureMorph({ card, panel, shell, layer, clones, backdrop, bg, 
     flips.push({ mode: "from", el: c, a, b, s: 1 / s, w: A.w, h: A.h, win: same ? ph.same : ph.from });
   }
 
-  for (const el of panel.querySelectorAll("[data-morph-in]")) {
-    if (!shown(el)) continue;
-    const blur = el.matches(".modal-bar") ? 0 : FADE_BLUR;
-    fades.push({ el, win: ph.fade(Number(el.dataset.morphIn || 0)), blur });
-  }
+  for (const { el, n } of ins) fades.push({ el, win: ph.fade(n), lift: LIFT });
+  if (through && scroller) fades.push({ el: scroller, win: LAYERS.through.content, lift: 0 });
 
   const moving = [...pairs.map((p) => p.el), ...flips.map((f) => f.el), ...fades.map((f) => f.el)];
   const layers = [backdrop, bg, card, shell, ...moving];
   for (const el of layers) el.style.willChange = "opacity";
   shell.style.willChange = "transform, width, height, opacity";
-  for (const el of moving) el.style.willChange = "transform, opacity, filter";
+  for (const el of moving) el.style.willChange = "transform, opacity";
+  for (const f of flips) f.el.style.willChange = "transform, opacity, filter";
 
   return {
     C,
@@ -200,6 +227,9 @@ export function measureMorph({ card, panel, shell, layer, clones, backdrop, bg, 
     Q,
     ph,
     isApp,
+    through,
+    win: through ? LAYERS.through : LAYERS.morph,
+    floor,
     layers,
     pairs,
     flips,
@@ -246,9 +276,9 @@ export function applyMorph(g, t) {
   const bottom = Math.max(0, P.y + P.h - R.y - R.h);
   const left = Math.max(0, R.x - P.x);
   panel.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round ${rad}px)`;
-  bg.style.opacity = String(clamp01(t / 0.24));
+  bg.style.opacity = String(phase(g.win.bg, t));
   backdrop.style.opacity = String(t);
-  card.style.opacity = String(1 - clamp01((t - 0.1) / 0.22));
+  card.style.opacity = String(1 - phase(g.win.card, t));
   for (const el of g.hidden) el.style.visibility = "hidden";
 
   shell.style.display = "block";
@@ -260,8 +290,9 @@ export function applyMorph(g, t) {
 
   const L = g.isApp ? mix(S, Q, t) : R;
   const lr = g.isApp ? lerp(16, rad, t) : rad;
-  layer.style.visibility = "visible";
-  layer.style.clipPath = `inset(${Math.max(0, L.y)}px ${Math.max(0, vw - L.x - L.w)}px ${Math.max(0, vh - L.y - L.h)}px ${Math.max(0, L.x)}px round ${lr}px)`;
+  const ly = Math.max(L.y, lerp(C.y, g.floor, t));
+  layer.style.visibility = g.pairs.length ? "visible" : "hidden";
+  layer.style.clipPath = `inset(${Math.max(0, ly)}px ${Math.max(0, vw - L.x - L.w)}px ${Math.max(0, vh - L.y - L.h)}px ${Math.max(0, L.x)}px round ${lr}px)`;
 
   if (g.scene) {
     const { base, shade } = g.scene;
@@ -284,7 +315,6 @@ export function applyMorph(g, t) {
       p.el.style.transform = `translate3d(${G.x}px, ${G.y}px, 0)`;
       p.el.style.width = `${G.w}px`;
       p.el.style.height = `${G.h}px`;
-      smear(g, p.el, G.x, G.y, G.w, G.h, 0, now);
     } else {
       const { a, b } = p;
       const cx = lerp(a.cx, b.x + b.w / 2, t);
@@ -295,7 +325,6 @@ export function applyMorph(g, t) {
       p.el.style.height = `${b.h}px`;
       p.el.style.transform = `translate3d(${cx - b.w / 2}px, ${cy - b.h / 2}px, 0) rotate(${angle}deg) scale(${s})`;
       if (p.img && (p.ra || p.rb)) p.img.style.transform = `translate3d(0, ${(lerp(p.ra, p.rb, t) * b.w).toFixed(2)}px, 0)`;
-      smear(g, p.el, cx, cy, b.w * s, b.h * s, angle, now);
     }
   }
 
@@ -327,9 +356,7 @@ export function applyMorph(g, t) {
   for (const f of g.fades) {
     const o = phase(f.win, t);
     f.el.style.opacity = String(o);
-    f.el.style.transform = `translate3d(0, ${(1 - o) * 18}px, 0)`;
-    const b = (1 - o) * f.blur;
-    f.el.style.filter = b > 0.2 ? `blur(${b.toFixed(2)}px)` : "";
+    if (f.lift) f.el.style.transform = `translate3d(0, ${((1 - o) * f.lift).toFixed(2)}px, 0)`;
   }
 }
 

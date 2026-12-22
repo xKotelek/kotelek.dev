@@ -1,119 +1,209 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BarChart3, ChevronDown, Receipt, UserPlus, Users } from "lucide-react";
+import { BellRing, CalendarCheck, CalendarDays, Check, FileDown, Receipt, Users } from "lucide-react";
 import { EASE_IN_OUT } from "@/lib/motion";
-import { PlayToggle, SampleBadge, Segmented, rovingKeys, useShowcase } from "@/components/services/showcase/shared";
+import { PlayToggle, SampleBadge, Segmented, rovingKeys, runHops, useShowcase } from "@/components/services/showcase/shared";
 
-const TAB_ICONS = [BarChart3, Receipt, Users];
-const KINDS = ["order", "webhook", "order", "invite", "order", "refund", "webhook", "plan"];
-const REQUESTS = {
-  order: ["POST", "/api/orders", "201"],
-  webhook: ["POST", "/api/webhooks/deliver", "200"],
-  refund: ["POST", "/api/orders/refund", "200"],
-  plan: ["PATCH", "/api/subscription", "200"],
-  invite: ["POST", "/api/team/invites", "201"],
-  role: ["PATCH", "/api/team/members", "200"],
-  view: ["GET", "/api/orders", "200"],
-};
-const TOTALS = [24, 12, 39, 18, 55, 9, 31, 27];
-const START_BARS = [3, 5, 4, 7, 6, 8, 5, 9, 7, 10, 8, 6];
-const START_ORDERS = [
-  { id: 1041, email: "buyer.one@example.com", total: 39, status: "paid" },
-  { id: 1040, email: "buyer.two@example.com", total: 12, status: "refunded" },
-  { id: 1039, email: "buyer.three@example.com", total: 24, status: "paid" },
-  { id: 1038, email: "buyer.four@example.com", total: 55, status: "paid" },
+const TAB_ICONS = [CalendarDays, Users, Receipt];
+const EVENTS = ["booking", "sync", "reminder", "invoice", "paid", "cancel"];
+const ROUNDS = 3;
+const GAP = 2800;
+const HOURS = [9, 10, 11, 12, 13, 14];
+const REMIND_TARGETS = [5, 3, 4];
+const DONE_TARGETS = [0, 1, 2];
+const TRACE_POSITIONS = [
+  [16.6, 50],
+  [50, 50],
+  [83.4, 50],
 ];
+const TRACE_TIMING = { hop: 380, hold: 90, tail: 260 };
+const REQUESTS = {
+  booking: ["POST", "/api/appointments", "201"],
+  sync: ["POST", "/api/calendar/sync", "200"],
+  reminder: ["POST", "/api/reminders", "202"],
+  invoice: ["POST", "/api/invoices", "201"],
+  paid: ["POST", "/api/webhooks/stripe", "200"],
+  cancel: ["DELETE", "/api/appointments/a7", "200"],
+  remind: ["POST", "/api/reminders", "202"],
+  export: ["GET", "/api/invoices/export", "200"],
+  mark: ["PATCH", "/api/invoices", "200"],
+  view: ["GET", "/api/appointments?day=today", "200"],
+};
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "");
+const invoiceId = (n) => `INV-${String(n).padStart(4, "0")}`;
 
-function money(value, currency) {
-  return `${currency.prefix}${value}${currency.decimal}00${currency.suffix}`;
+function derive(copy, tick) {
+  const appointments = copy.appointments.map((a) => ({ ...a, done: false, reminded: false, synced: true }));
+  const invoices = copy.invoices.map((inv) => ({ ...inv }));
+  const feed = [];
+  let online = null;
+  for (let k = 1; k <= tick; k += 1) {
+    const round = Math.floor((k - 1) / EVENTS.length);
+    const kind = EVENTS[(k - 1) % EVENTS.length];
+    const remind = appointments[REMIND_TARGETS[round]];
+    const done = appointments[DONE_TARGETS[round]];
+    const id = invoiceId(142 + round);
+    let text = "";
+    if (kind === "booking") {
+      online = { ...copy.online, synced: false, fresh: true };
+      text = fill(copy.events.booking, { name: online.name, time: `${online.hour}:00` });
+    } else if (kind === "sync") {
+      online = { ...online, synced: true, fresh: false };
+      text = fill(copy.events.sync, { name: online.name });
+    } else if (kind === "reminder") {
+      remind.reminded = true;
+      text = fill(copy.events.reminder, { name: remind.name });
+    } else if (kind === "invoice") {
+      done.done = true;
+      invoices.unshift({ id, name: done.name, amount: done.amount, paid: false });
+      text = fill(copy.events.invoice, { id, name: done.name });
+    } else if (kind === "paid") {
+      invoices[0] = { ...invoices[0], paid: true };
+      text = fill(copy.events.paid, { id });
+    } else {
+      text = fill(copy.events.cancel, { name: online.name });
+      online = null;
+    }
+    feed.unshift({ key: `k${k}`, kind, text });
+  }
+  copy.history.forEach((text, i) => feed.push({ key: `h${i}`, kind: "history", text }));
+  return { appointments: online ? [...appointments, online] : appointments, invoices, feed: feed.slice(0, 4) };
 }
 
-function Trace({ labels, request, version, reduced }) {
+function money(value, currency) {
+  return `${currency.prefix}${value}${currency.suffix}`;
+}
+
+function Trace({ labels, request, extra, version, active, reduced }) {
+  const packet = useRef(null);
+  const glows = useRef([]);
+
+  useEffect(() => {
+    if (!active || reduced || version === 0) return undefined;
+    return runHops({
+      packet: packet.current,
+      glows: glows.current,
+      positions: TRACE_POSITIONS,
+      path: [0, 1, 2, 1, 0],
+      keep: false,
+      ...TRACE_TIMING,
+    });
+  }, [version, active, reduced]);
+
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-black/20 px-4 py-3 sm:px-5">
-      <div className="relative flex flex-1 items-center gap-2 font-mono text-[11px] text-muted" aria-hidden="true">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line bg-black/20 px-4 py-3 sm:px-5">
+      <div className="relative grid min-w-[220px] flex-1 grid-cols-3 font-mono text-[11px] text-muted" aria-hidden="true">
+        <span className="absolute inset-x-[16.6%] top-1/2 h-px bg-white/10" />
+        {!reduced && (
+          <div ref={packet} className="pointer-events-none absolute inset-0 opacity-0 will-change-transform">
+            <span className="absolute left-0 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#efe4ff] shadow-[0_0_10px_2px_rgb(164_107_255/0.7)]" />
+          </div>
+        )}
         {labels.map((label, i) => (
-          <span key={label} className="flex flex-1 items-center gap-2 last:flex-none">
-            <span className="rounded-md bg-white/[0.04] px-2 py-1 ring-1 ring-white/10">{label}</span>
-            {i < labels.length - 1 && (
-              <span className="relative h-px flex-1 overflow-hidden bg-white/10">
-                {!reduced && version > 0 && (
-                  <motion.span
-                    key={`${version}-${i}`}
-                    className="absolute inset-y-0 left-0 w-1/2 bg-[linear-gradient(90deg,transparent,#cdb0ff,transparent)]"
-                    initial={{ x: "-100%" }}
-                    animate={{ x: ["-100%", "200%", "200%", "-100%"] }}
-                    transition={{ duration: 1.6, delay: i * 0.25, ease: EASE_IN_OUT, times: [0, 0.4, 0.6, 1] }}
-                  />
-                )}
-              </span>
-            )}
+          <span key={label} className="relative z-10 flex justify-center">
+            <span className="relative rounded-md bg-surface-2 px-2 py-1 ring-1 ring-white/10">
+              <span
+                ref={(el) => {
+                  glows.current[i] = el;
+                }}
+                className="absolute inset-0 rounded-md bg-accent/15 opacity-0 ring-1 ring-accent/50"
+              />
+              <span className="relative">{label}</span>
+            </span>
           </span>
         ))}
       </div>
-      <p className="w-full font-mono text-[11.5px] text-subtle sm:w-auto" aria-live="polite">
-        <span className="text-accent-soft">{request[0]}</span> {request[1]}{" "}
-        <span className="text-success">{request[2]}</span>
+      <p className="w-full truncate font-mono text-[11.5px] text-subtle sm:w-auto" aria-live="polite">
+        <span className="text-accent-soft">{request[0]}</span> {request[1]} <span className="text-success">{request[2]}</span>
+        {extra ? <span className="text-muted"> · {extra}</span> : null}
       </p>
     </div>
   );
 }
 
-function Overview({ copy, stats, bars, events, reduced }) {
-  const max = Math.max(...bars, 10);
+function Calendar({ copy, appointments, stats, feed, reduced }) {
   return (
-    <div className="flex h-full flex-col gap-4">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+    <div className="flex h-full flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted">
+        <span className="font-medium text-fg">{copy.today}</span>
         {copy.stats.map((label, i) => (
-          <div key={label} className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.07] sm:p-4">
-            <p className="truncate text-[11px] text-subtle sm:text-[12px]">{label}</p>
-            <motion.p
-              key={stats[i]}
-              initial={reduced ? false : { opacity: 0.4, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, ease: EASE_IN_OUT }}
-              className="mt-1 font-mono text-[20px] font-medium tabular-nums sm:text-[24px]"
-            >
-              {stats[i]}
-            </motion.p>
-          </div>
+          <span key={label} className="rounded-full bg-white/[0.04] px-2 py-0.5 ring-1 ring-white/[0.08]">
+            <span className="font-mono tabular-nums text-fg">{stats[i]}</span> {label}
+          </span>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 gap-3 sm:grid-cols-[1.2fr_1fr]">
-        <div className="flex flex-col rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.07] sm:p-4">
-          <p className="text-[12px] text-subtle">{copy.chart}</p>
-          <div className="mt-3 flex h-[64px] items-end gap-1 sm:h-auto sm:min-h-[96px] sm:flex-1" aria-hidden="true">
-            {bars.map((value, i) => (
-              <span key={i} className="relative h-full flex-1">
-                <span
-                  className={`absolute inset-0 origin-bottom rounded-t-[3px] transition-transform duration-500 ease-in-out ${
-                    i === bars.length - 1 ? "bg-accent" : "bg-accent/35"
-                  }`}
-                  style={{ transform: `scaleY(${value / max})` }}
-                />
-              </span>
+      <div className="grid min-h-0 flex-1 gap-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[34px_1fr_1fr] grid-rows-[20px_repeat(6,minmax(0,1fr))] gap-x-1.5 gap-y-1 text-[11px]">
+          <span />
+          {copy.rooms.map((room) => (
+            <span key={room} className="truncate text-subtle">
+              {room}
+            </span>
+          ))}
+          {HOURS.map((hour, row) => (
+            <span key={hour} className="font-mono text-subtle" style={{ gridColumn: 1, gridRow: row + 2 }}>
+              {hour}:00
+            </span>
+          ))}
+          {HOURS.flatMap((hour, row) =>
+            [0, 1].map((room) => (
+              <span
+                key={`${hour}-${room}`}
+                aria-hidden="true"
+                className="rounded-md border border-dashed border-white/[0.06]"
+                style={{ gridColumn: room + 2, gridRow: row + 2 }}
+              />
+            )),
+          )}
+          <AnimatePresence initial={false}>
+            {appointments.map((a) => (
+              <motion.div
+                key={a.id}
+                initial={{ opacity: 0, transform: reduced ? "scale(1)" : "scale(0.94)" }}
+                animate={{ opacity: 1, transform: reduced ? "scale(1)" : "scale(1)" }}
+                exit={{ opacity: 0, transition: { duration: 0.2, ease: EASE_IN_OUT } }}
+                transition={{ duration: 0.3, ease: EASE_IN_OUT }}
+                className={`relative flex min-w-0 flex-col justify-center rounded-md px-1.5 leading-tight ring-1 ${
+                  a.done
+                    ? "bg-white/[0.03] text-subtle ring-white/10"
+                    : a.fresh
+                      ? "bg-accent/20 text-fg ring-accent/60"
+                      : "bg-accent/10 text-fg ring-accent/25"
+                }`}
+                style={{ gridColumn: a.room + 2, gridRow: HOURS.indexOf(a.hour) + 2 }}
+              >
+                <span className="flex items-center gap-1 truncate font-medium">
+                  <span className="truncate">{a.name}</span>
+                  {a.done && <Check className="size-3 shrink-0 text-success" aria-label={copy.doneLabel} />}
+                  {a.reminded && !a.done && <BellRing className="size-3 shrink-0 text-warning" aria-label={copy.remindedLabel} />}
+                  {a.synced && a.id === copy.online.id && (
+                    <CalendarCheck className="size-3 shrink-0 text-success" aria-label={copy.syncedLabel} />
+                  )}
+                </span>
+                <span className="hidden truncate text-[10px] text-muted min-[380px]:block">{a.type}</span>
+              </motion.div>
             ))}
-          </div>
+          </AnimatePresence>
         </div>
-        <div className="flex min-h-0 flex-col overflow-hidden rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.07] sm:p-4">
+        <div className="hidden min-h-0 flex-col overflow-hidden rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.07] sm:flex">
           <p className="text-[12px] text-subtle">{copy.feed}</p>
-          <ul className="mt-2 flex flex-col gap-1.5 [&>li:nth-child(n+4)]:hidden sm:[&>li:nth-child(n+4)]:flex">
+          <ul className="mt-2 flex flex-col gap-1.5">
             <AnimatePresence initial={false}>
-              {events.slice(0, 4).map((event) => (
+              {feed.map((event) => (
                 <motion.li
                   key={event.key}
-                  layout={reduced ? false : "position"}
-                  initial={reduced ? false : { opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3, ease: EASE_IN_OUT }}
-                  className="flex items-center gap-2 truncate text-[12.5px] text-muted"
+                  initial={{ opacity: 0, transform: reduced ? "translateY(0px)" : "translateY(-6px)" }}
+                  animate={{ opacity: 1, transform: reduced ? "translateY(0px)" : "translateY(0px)" }}
+                  transition={{ duration: 0.28, ease: EASE_IN_OUT }}
+                  className="flex items-start gap-2 text-[12px] leading-snug text-muted"
                 >
-                  <span className={`size-1.5 shrink-0 rounded-full ${event.kind === "refund" ? "bg-warning" : "bg-success"}`} />
-                  <span className="truncate">{event.text}</span>
+                  <span
+                    className={`mt-1.5 size-1.5 shrink-0 rounded-full ${event.kind === "cancel" ? "bg-warning" : "bg-success"}`}
+                    aria-hidden="true"
+                  />
+                  <span>{event.text}</span>
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -124,100 +214,107 @@ function Overview({ copy, stats, bars, events, reduced }) {
   );
 }
 
-function Orders({ copy, orders, filter, setFilter, reduced }) {
-  const visible = orders.filter((o) => filter === "all" || o.status === filter).slice(0, 5);
-  const filters = ["all", "paid", "refunded"].map((id, i) => ({ id, label: copy.filters[i] }));
+function Patients({ copy, filter, setFilter, reminded, onRemind }) {
+  const filters = ["all", "due"].map((id, i) => ({ id, label: copy.patientFilters[i] }));
+  const list = copy.patients.filter((p) => filter === "all" || p.due);
   return (
     <div className="flex h-full flex-col">
-      <Segmented options={filters} value={filter} onChange={setFilter} label={copy.filtersLabel} size="sm" />
-      <div className="mt-3 grid grid-cols-[0.7fr_1.6fr_1fr_0.8fr] gap-2 border-b border-line pb-2 text-[11px] uppercase tracking-[0.08em] text-subtle">
-        {copy.columns.map((c, i) => (
+      <Segmented options={filters} value={filter} onChange={setFilter} label={copy.patientFiltersLabel} size="sm" />
+      <div className="mt-3 grid grid-cols-[1.2fr_1fr_0.9fr] gap-2 border-b border-line pb-2 text-[11px] uppercase tracking-[0.08em] text-subtle sm:grid-cols-[1.2fr_1fr_0.8fr_0.9fr]">
+        {copy.patientColumns.map((c, i) => (
+          <span key={c} className={i === 2 ? "hidden sm:block" : i === 3 ? "text-right" : ""}>
+            {c}
+          </span>
+        ))}
+      </div>
+      <ul className="flex flex-col">
+        {list.map((p) => {
+          const sent = reminded.includes(p.name);
+          return (
+            <li
+              key={p.name}
+              className="grid grid-cols-[1.2fr_1fr_0.9fr] items-center gap-2 border-b border-line py-2 text-[13px] sm:grid-cols-[1.2fr_1fr_0.8fr_0.9fr]"
+            >
+              <span className="truncate text-fg">{p.name}</span>
+              <span className={`truncate text-[12.5px] ${p.due ? "text-warning" : "text-muted"}`}>{p.next}</span>
+              <span className="hidden font-mono text-[12px] text-muted sm:block">{p.sessions}</span>
+              <span className="text-right">
+                {p.due ? (
+                  <button
+                    type="button"
+                    onClick={() => onRemind(p.name)}
+                    disabled={sent}
+                    className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] text-fg ring-1 ring-white/15 transition-colors duration-200 ease-in-out hover:bg-white/[0.05] disabled:text-success disabled:ring-success/30"
+                  >
+                    {sent ? <Check className="size-3" aria-hidden="true" /> : <BellRing className="size-3" aria-hidden="true" />}
+                    {sent ? copy.remindSent : copy.remind}
+                  </button>
+                ) : (
+                  <span className="text-[12px] text-subtle">{copy.booked}</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function Invoices({ copy, invoices, onExport, exported, onMark }) {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-subtle">{copy.invoicesTitle}</p>
+        <div className="flex gap-1.5">
+          {copy.formats.map((format) => (
+            <button
+              key={format}
+              type="button"
+              onClick={() => onExport(format)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/[0.04] px-3 text-[12.5px] text-fg ring-1 ring-white/12 transition-colors duration-200 ease-in-out hover:bg-white/[0.08]"
+            >
+              <FileDown className="size-3.5" aria-hidden="true" />
+              {format}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-1.5 h-4 text-[11.5px] text-success" aria-live="polite">
+        {exported ? fill(copy.exported, { file: exported }) : ""}
+      </p>
+      <div className="mt-1 grid grid-cols-[1fr_1fr_0.9fr] gap-2 border-b border-line pb-2 text-[11px] uppercase tracking-[0.08em] text-subtle sm:grid-cols-[1fr_1.2fr_0.9fr_0.8fr]">
+        {copy.invoiceColumns.map((c, i) => (
           <span key={c} className={i === 1 ? "hidden sm:block" : i === 3 ? "text-right" : ""}>
             {c}
           </span>
         ))}
       </div>
       <ul className="flex flex-col">
-        <AnimatePresence initial={false}>
-          {visible.map((order) => (
-            <motion.li
-              key={order.id}
-              layout={reduced ? false : "position"}
-              initial={reduced ? false : { opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.28, ease: EASE_IN_OUT }}
-              className="grid grid-cols-[0.7fr_1.6fr_1fr_0.8fr] items-center gap-2 border-b border-line py-2.5 text-[13px]"
-            >
-              <span className="font-mono text-fg">#{order.id}</span>
-              <span className="hidden truncate text-muted sm:block">{order.email}</span>
-              <span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11.5px] ring-1 ${
-                    order.status === "paid" ? "bg-success/10 text-success ring-success/30" : "bg-warning/10 text-warning ring-warning/30"
-                  }`}
-                >
-                  {copy.status[order.status]}
-                </span>
-              </span>
-              <span className="text-right font-mono tabular-nums text-muted">{money(order.total, copy.currency)}</span>
-            </motion.li>
-          ))}
-        </AnimatePresence>
-      </ul>
-    </div>
-  );
-}
-
-function Team({ copy, members, onInvite, onRole, reduced }) {
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[12px] text-subtle">{copy.teamTitle}</p>
-        <button
-          type="button"
-          onClick={onInvite}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent-strong px-3 text-[12.5px] font-medium text-white transition-[filter] duration-200 ease-in-out hover:brightness-110"
-        >
-          <UserPlus className="size-3.5" aria-hidden="true" />
-          {copy.invite}
-        </button>
-      </div>
-      <ul className="mt-3 flex flex-col gap-2">
-        <AnimatePresence initial={false}>
-          {members.slice(-4).map((member) => (
-            <motion.li
-              key={member.email}
-              layout={reduced ? false : "position"}
-              initial={reduced ? false : { opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.28, ease: EASE_IN_OUT }}
-              className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5 ring-1 ring-white/[0.07]"
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent/15 font-mono text-[12px] text-accent-soft">
-                {member.email[0].toUpperCase()}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] text-fg">{member.email}</span>
-                {member.pending && <span className="text-[11.5px] text-warning">{copy.pending}</span>}
-              </span>
-              {member.role === 0 ? (
-                <span className="text-[12px] text-subtle">{copy.roles[0]}</span>
+        {invoices.slice(0, 4).map((inv) => (
+          <li
+            key={inv.id}
+            className="grid grid-cols-[1fr_1fr_0.9fr] items-center gap-2 border-b border-line py-2 text-[13px] sm:grid-cols-[1fr_1.2fr_0.9fr_0.8fr]"
+          >
+            <span className="font-mono text-[12.5px] text-fg">{inv.id}</span>
+            <span className="hidden truncate text-muted sm:block">{inv.name}</span>
+            <span>
+              {inv.paid ? (
+                <span className="rounded-full bg-success/10 px-2 py-0.5 text-[11.5px] text-success ring-1 ring-success/30">{copy.status.paid}</span>
               ) : (
                 <button
                   type="button"
-                  onClick={() => onRole(member.email)}
-                  aria-label={`${copy.changeRole}: ${member.email}, ${copy.roles[member.role]}`}
-                  className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] text-muted ring-1 ring-white/10 transition-colors duration-200 ease-in-out hover:text-fg"
+                  onClick={() => onMark(inv.id)}
+                  aria-label={`${copy.markPaid}: ${inv.id}`}
+                  className="rounded-full bg-warning/10 px-2 py-0.5 text-[11.5px] text-warning ring-1 ring-warning/30 transition-colors duration-200 ease-in-out hover:bg-warning/20"
                 >
-                  {copy.roles[member.role]}
-                  <ChevronDown className="size-3" aria-hidden="true" />
+                  {copy.status.unpaid}
                 </button>
               )}
-            </motion.li>
-          ))}
-        </AnimatePresence>
+            </span>
+            <span className="text-right font-mono tabular-nums text-muted">{money(inv.amount, copy.currency)}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -225,97 +322,86 @@ function Team({ copy, members, onInvite, onRole, reduced }) {
 
 export default function WebAppShowcase({ copy, ui }) {
   const uid = useId();
-  const { ref, inView, reduced } = useShowcase(0.3);
+  const { ref, active, reduced } = useShowcase(0.3);
   const [tab, setTab] = useState(0);
   const [playing, setPlaying] = useState(null);
   const [tick, setTick] = useState(0);
-  const [stats, setStats] = useState([12, 3, 48]);
-  const [bars, setBars] = useState(START_BARS);
-  const [orders, setOrders] = useState(START_ORDERS);
+  const [req, setReq] = useState({ kind: "view", v: 0 });
   const [filter, setFilter] = useState("all");
-  const [members, setMembers] = useState(copy.members);
-  const [events, setEvents] = useState(() =>
-    [
-      { kind: "order", text: fill(copy.events.order, { id: "#1041" }) },
-      { kind: "webhook", text: copy.events.webhook },
-      { kind: "refund", text: fill(copy.events.refund, { id: "#1040" }) },
-      { kind: "order", text: fill(copy.events.order, { id: "#1039" }) },
-    ].map((e, i) => ({ ...e, key: `s${i}` })),
-  );
-  const [trace, setTrace] = useState({ request: REQUESTS.view, version: 0 });
-  const nextId = useRef(1042);
+  const [reminded, setReminded] = useState([]);
+  const [marked, setMarked] = useState([]);
+  const [exported, setExported] = useState(null);
+  const was = useRef(false);
   const wanted = playing ?? !reduced;
-  const running = wanted && inView;
+  const running = wanted && active;
 
-  const send = (kind) => setTrace((t) => ({ request: REQUESTS[kind], version: t.version + 1 }));
-  const log = (kind, text) => setEvents((list) => [{ kind, text, key: `e${Date.now()}${kind}` }, ...list].slice(0, 6));
+  useEffect(() => {
+    if (active && !was.current && wanted) setTick(0);
+    was.current = active;
+  }, [active, wanted]);
 
   useEffect(() => {
     if (!running) return undefined;
-    const id = setTimeout(() => {
-      const kind = KINDS[tick % KINDS.length];
-      if (kind === "order") {
-        const order = { id: nextId.current++, email: `buyer.${tick + 5}@example.com`, total: TOTALS[tick % TOTALS.length], status: "paid" };
-        setOrders((list) => [order, ...list].slice(0, 8));
-        setStats((s) => [s[0] + 1, s[1], s[2]]);
-        setBars((b) => {
-          const next = [...b];
-          next[next.length - 1] += 1;
-          return tick % 6 === 4 ? [...next.slice(1), 1] : next;
-        });
-        log(kind, fill(copy.events.order, { id: `#${order.id}` }));
-      } else if (kind === "webhook") {
-        setStats((s) => [s[0], s[1], s[2] + 1]);
-        log(kind, copy.events.webhook);
-      } else if (kind === "refund") {
-        const target = orders.find((o) => o.status === "paid");
-        if (target) {
-          setOrders((list) => list.map((o) => (o.id === target.id ? { ...o, status: "refunded" } : o)));
-          log(kind, fill(copy.events.refund, { id: `#${target.id}` }));
-        }
-      } else if (kind === "plan") {
-        setStats((s) => [s[0], s[1] + 1, s[2]]);
-        log(kind, copy.events.plan);
-      } else {
-        log("invite", fill(copy.events.invite, { email: `team.${tick}@example.com` }));
-      }
-      send(kind === "invite" ? "invite" : kind);
-      setTick((t) => t + 1);
-    }, 2600);
+    const id = setTimeout(
+      () => {
+        const next = tick >= EVENTS.length * ROUNDS ? 1 : tick + 1;
+        setTick(next);
+        setReq((r) => ({ kind: EVENTS[(next - 1) % EVENTS.length], v: r.v + 1 }));
+      },
+      tick === 0 ? 700 : GAP,
+    );
     return () => clearTimeout(id);
-  }, [running, tick, copy, orders]);
+  }, [running, tick]);
 
-  const invite = () => {
-    const email = `new.member.${members.length}@example.com`;
-    setMembers((list) => [...list, { email, role: 2, pending: true }]);
-    log("invite", fill(copy.events.invite, { email }));
-    send("invite");
-  };
+  const state = derive(copy, tick);
+  const invoices = state.invoices.map((inv) => (marked.includes(inv.id) ? { ...inv, paid: true } : inv));
+  const stats = [state.appointments.length, 5 + state.appointments.filter((a) => a.reminded).length + reminded.length, invoices.filter((i) => !i.paid).length];
 
-  const cycleRole = (email) => {
-    setMembers((list) => list.map((m) => (m.email === email ? { ...m, role: m.role === 1 ? 2 : 1 } : m)));
-    send("role");
+  const user = (kind) => {
+    setPlaying(false);
+    setReq((r) => ({ kind, v: r.v + 1 }));
   };
 
   const select = (i) => {
     setTab(i);
-    if (i === 1) send("view");
+    if (i === 0) user("view");
   };
 
   const panels = [
-    <Overview key="o" copy={copy} stats={stats} bars={bars} events={events} reduced={reduced} />,
-    <Orders key="r" copy={copy} orders={orders} filter={filter} setFilter={setFilter} reduced={reduced} />,
-    <Team key="t" copy={copy} members={members} onInvite={invite} onRole={cycleRole} reduced={reduced} />,
+    <Calendar key="c" copy={copy} appointments={state.appointments} stats={stats} feed={state.feed} reduced={reduced} />,
+    <Patients
+      key="p"
+      copy={copy}
+      filter={filter}
+      setFilter={setFilter}
+      reminded={reminded}
+      onRemind={(name) => {
+        setReminded((list) => [...list, name]);
+        user("remind");
+      }}
+    />,
+    <Invoices
+      key="i"
+      copy={copy}
+      invoices={invoices}
+      exported={exported}
+      onExport={(format) => {
+        setExported(`${copy.exportFile}.${format.toLowerCase()}`);
+        user("export");
+      }}
+      onMark={(id) => {
+        setMarked((list) => [...list, id]);
+        user("mark");
+      }}
+    />,
   ];
 
   return (
     <div ref={ref} className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
-          <span className="flex gap-1.5" aria-hidden="true">
-            <span className="size-2.5 rounded-full bg-white/15" />
-            <span className="size-2.5 rounded-full bg-white/15" />
-            <span className="size-2.5 rounded-full bg-white/15" />
+          <span className="grid size-7 place-items-center rounded-lg bg-accent/15 text-accent-soft ring-1 ring-accent/30" aria-hidden="true">
+            <CalendarDays className="size-4" />
           </span>
           <span className="text-[13px] font-medium">{copy.workspace}</span>
         </div>
@@ -329,12 +415,8 @@ export default function WebAppShowcase({ copy, ui }) {
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-[170px_minmax(0,1fr)]">
-        <div
-          role="tablist"
-          aria-label={copy.tabsLabel}
-          className="flex gap-1 border-b border-line p-2 sm:flex-col sm:border-b-0 sm:border-r sm:p-3"
-        >
+      <div className="grid sm:grid-cols-[150px_minmax(0,1fr)] lg:grid-cols-[170px_minmax(0,1fr)]">
+        <div role="tablist" aria-label={copy.tabsLabel} className="flex gap-1 border-b border-line p-2 sm:flex-col sm:border-b-0 sm:border-r sm:p-3">
           {copy.tabs.map((label, i) => {
             const Icon = TAB_ICONS[i];
             const on = i === tab;
@@ -359,23 +441,23 @@ export default function WebAppShowcase({ copy, ui }) {
             );
           })}
         </div>
-        <div className="relative h-[330px] p-3 sm:h-[340px] sm:p-5">
+        <div className="relative h-[340px] p-3 sm:h-[340px] sm:p-5">
           {panels.map((panel, i) => (
-            <div
-              key={i}
-              id={`${uid}-panel-${i}`}
-              role="tabpanel"
-              aria-labelledby={`${uid}-tab-${i}`}
-              hidden={i !== tab}
-              className="h-full"
-            >
+            <div key={i} id={`${uid}-panel-${i}`} role="tabpanel" aria-labelledby={`${uid}-tab-${i}`} hidden={i !== tab} className="h-full">
               {panel}
             </div>
           ))}
         </div>
       </div>
 
-      <Trace labels={copy.trace} request={trace.request} version={trace.version} reduced={reduced} />
+      <Trace
+        labels={copy.trace}
+        request={REQUESTS[req.kind]}
+        extra={copy.external[req.kind]}
+        version={req.v}
+        active={active}
+        reduced={reduced}
+      />
     </div>
   );
 }

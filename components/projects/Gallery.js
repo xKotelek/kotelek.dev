@@ -1,13 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useShotSwap, shotStyle } from "@/components/projects/BrowserFrame";
 import { projectUi } from "@/components/projects/ui";
-import { INDICATOR_TRANSITION } from "@/lib/motion";
 
-export default function Gallery({ slug, shots, index, onChange, domain, sizes, fadeIn = "2", lang = "en" }) {
+export default function Gallery({ shots, index, onChange, domain, sizes, fadeIn = "2", lang = "en" }) {
   const t = projectUi(lang);
   const count = shots.length;
   const { stack, shown, refFor, reduced } = useShotSwap(index);
@@ -127,14 +125,15 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes, f
       </div>
 
       {count > 1 && (
-        <motion.div
+        <div
           ref={thumbsRef}
-          layoutScroll
           data-morph-in={fadeIn ?? undefined}
-          className="thumb-strip -mx-1.5 mt-3 flex gap-3 overflow-x-auto p-1.5"
+          className="thumb-strip relative -mx-1.5 mt-3 flex gap-3 overflow-x-auto p-1.5"
+          style={{ "--i": index }}
           role="group"
           aria-label={t.shots}
         >
+          <span aria-hidden="true" className="thumb-ring" />
           {shots.map((shot, i) => {
             const active = i === index;
             return (
@@ -147,14 +146,6 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes, f
                 aria-label={t.show(i + 1, shot.alt)}
                 className="group/thumb relative aspect-[16/10] w-28 shrink-0 rounded-[10px] sm:w-36"
               >
-                {active && (
-                  <motion.span
-                    layoutId={`thumb-ring-${slug}`}
-                    transition={INDICATOR_TRANSITION}
-                    aria-hidden="true"
-                    className="thumb-ring"
-                  />
-                )}
                 <span
                   className={`absolute inset-0 overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] transition-opacity duration-300 ease-in-out ${
                     active ? "opacity-100" : "opacity-50 group-hover/thumb:opacity-90"
@@ -165,7 +156,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes, f
               </button>
             );
           })}
-        </motion.div>
+        </div>
       )}
     </div>
   );

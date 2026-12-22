@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import Reveal from "@/components/Reveal";
 import DrawLine from "@/components/motion/DrawLine";
+import LoopGate from "@/components/motion/LoopGate";
 import Magnetic from "@/components/motion/Magnetic";
 import MaskText from "@/components/motion/MaskText";
 import Spotlight from "@/components/motion/Spotlight";
@@ -29,6 +30,7 @@ export default function ContactCTA({ lang = "en" }) {
 
   return (
     <section className="page-container pb-24 pt-8 sm:pb-32">
+      <LoopGate />
       <Reveal scale={0.97} y={28}>
         <Spotlight
           className="panel spot relative isolate overflow-hidden px-6 py-16 text-center sm:px-12 sm:py-24"

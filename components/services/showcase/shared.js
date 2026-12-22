@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { useInView } from "motion/react";
 import { Pause, Play } from "lucide-react";
 
@@ -19,33 +19,119 @@ export function useReduced() {
   );
 }
 
+function subscribeVisible(callback) {
+  document.addEventListener("visibilitychange", callback);
+  return () => document.removeEventListener("visibilitychange", callback);
+}
+
+export function usePageVisible() {
+  return useSyncExternalStore(
+    subscribeVisible,
+    () => document.visibilityState === "visible",
+    () => true,
+  );
+}
+
 export function useShowcase(amount = 0.3) {
   const ref = useRef(null);
   const inView = useInView(ref, { amount });
   const reduced = useReduced();
-  return { ref, inView, reduced };
+  const visible = usePageVisible();
+  return { ref, inView, reduced, active: inView && visible };
 }
 
-export function useAutoplay({ count, interval, active, reduced }) {
-  const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(null);
-  const wanted = playing ?? !reduced;
-  const running = wanted && active;
+export const HOP_MS = 560;
+const HOLD_MS = 160;
+const FADE_MS = 180;
+const TRAVEL = "ease-in-out";
 
-  useEffect(() => {
-    if (!running) return undefined;
-    const id = setTimeout(() => setStep((s) => (s + 1) % count), interval);
-    return () => clearTimeout(id);
-  }, [running, step, count, interval]);
+export function hopSchedule(path, { hop = HOP_MS, hold = HOLD_MS, tail = 1100, min = 0 } = {}) {
+  const depart = [];
+  const arrive = [FADE_MS];
+  let t = FADE_MS;
+  for (let k = 1; k < path.length; k += 1) {
+    if (k > 1) t += hold;
+    depart.push(t);
+    t += hop;
+    arrive.push(t);
+  }
+  return { depart, arrive, end: t, total: Math.max(t + tail, min) };
+}
 
-  const go = useCallback((next) => {
-    setPlaying(false);
-    setStep(next);
-  }, []);
+const at = (positions, node) => `translate(${positions[node][0]}%, ${positions[node][1]}%)`;
 
-  const toggle = useCallback(() => setPlaying(!wanted), [wanted]);
+export function runHops({ packet, warn, glows = [], bar, positions, path, fail = -1, keep = true, onDone, ...timing }) {
+  if (!packet || typeof packet.animate !== "function") return () => {};
+  const { depart, arrive, end, total } = hopSchedule(path, timing);
+  const o = (ms) => Math.min(1, ms / total);
+  const frames = [
+    { offset: 0, transform: at(positions, path[0]), opacity: 0 },
+    { offset: o(FADE_MS), transform: at(positions, path[0]), opacity: 1 },
+  ];
+  depart.forEach((d, k) => {
+    frames.push({ offset: o(d), transform: at(positions, path[k]), opacity: 1, easing: TRAVEL });
+    frames.push({ offset: o(arrive[k + 1]), transform: at(positions, path[k + 1]), opacity: 1 });
+  });
+  frames.push({ offset: o(end + FADE_MS), transform: at(positions, path[path.length - 1]), opacity: 0 });
+  frames.push({ offset: 1, transform: at(positions, path[path.length - 1]), opacity: 0 });
 
-  return { step, setStep, go, playing: wanted, running, toggle };
+  const anims = [packet.animate(frames, { duration: total, fill: "both" })];
+
+  if (warn && fail >= 0 && fail < depart.length) {
+    anims.push(
+      warn.animate(
+        [
+          { offset: 0, opacity: 0 },
+          { offset: o(depart[fail]), opacity: 0 },
+          { offset: o(depart[fail] + FADE_MS), opacity: 1 },
+          { offset: o(end), opacity: 1 },
+          { offset: 1, opacity: 1 },
+        ],
+        { duration: total, fill: "both" },
+      ),
+    );
+  }
+
+  const first = new Map();
+  path.forEach((node, k) => {
+    if (!first.has(node)) first.set(node, k === 0 ? 0 : arrive[k]);
+  });
+  first.forEach((time, node) => {
+    const el = glows[node];
+    if (!el) return;
+    const on = o(time + FADE_MS);
+    anims.push(
+      el.animate(
+        [
+          { offset: 0, opacity: 0 },
+          { offset: o(time), opacity: 0 },
+          { offset: on, opacity: 1 },
+          { offset: keep ? 1 : Math.max(on, o(total - 240)), opacity: 1 },
+          { offset: 1, opacity: keep ? 1 : 0 },
+        ],
+        { duration: total, fill: "both" },
+      ),
+    );
+  });
+
+  if (bar) {
+    anims.push(bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: total, easing: TRAVEL, fill: "both" }));
+  }
+
+  const start = document.timeline.currentTime;
+  anims.forEach((anim) => {
+    anim.startTime = start;
+  });
+
+  let live = true;
+  anims[0].onfinish = () => {
+    if (live && onDone) onDone();
+  };
+
+  return () => {
+    live = false;
+    anims.forEach((anim) => anim.cancel());
+  };
 }
 
 export function rovingKeys(event, index, count, onMove, vertical = false) {
@@ -71,7 +157,7 @@ export function rovingKeys(event, index, count, onMove, vertical = false) {
 
 export function SampleBadge({ children }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted ring-1 ring-white/10">
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-muted ring-1 ring-white/10">
       <span className="size-1.5 rounded-full bg-accent-soft" aria-hidden="true" />
       {children}
     </span>
@@ -126,8 +212,8 @@ export function StackedPanels({ active, items, className = "" }) {
             key={i}
             aria-hidden={!on}
             inert={!on}
-            className={`[grid-area:1/1] transition-[opacity,translate,filter] duration-300 ease-in-out motion-reduce:transition-none ${
-              on ? "opacity-100" : "pointer-events-none translate-y-1 opacity-0 blur-[2px] motion-reduce:translate-y-0 motion-reduce:blur-none"
+            className={`min-w-0 [grid-area:1/1] transition-[opacity,translate] ease-in-out motion-reduce:transition-none ${
+              on ? "opacity-100 delay-75 duration-300" : "pointer-events-none translate-y-1 opacity-0 duration-200 motion-reduce:translate-y-0"
             }`}
           >
             {item}

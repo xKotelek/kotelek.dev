@@ -1,14 +1,62 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { AnimatePresence } from "motion/react";
 import { PROJECTS_BY_SLUG } from "@/lib/projects";
 import ProjectModal from "@/components/projects/ProjectModal";
 
 const ProjectDialogContext = createContext(null);
 const PARAM = "project";
+const IDLE = { selected: null, exiting: [], returned: null };
+
+function createStore() {
+  let snap = IDLE;
+  const subs = new Set();
+  return {
+    get: () => snap,
+    set: (next) => {
+      snap = next;
+      subs.forEach((fn) => fn());
+    },
+    subscribe: (fn) => {
+      subs.add(fn);
+      return () => subs.delete(fn);
+    },
+  };
+}
 
 export function useProjectDialog() {
   return useContext(ProjectDialogContext);
+}
+
+export function useProjectCard(slug) {
+  const { store } = useContext(ProjectDialogContext);
+  const isOpen = useSyncExternalStore(
+    store.subscribe,
+    () => {
+      const s = store.get();
+      return s.selected === slug || s.exiting.includes(slug);
+    },
+    () => false
+  );
+  const returned = useSyncExternalStore(
+    store.subscribe,
+    () => {
+      const r = store.get().returned;
+      return r?.slug === slug ? r : null;
+    },
+    () => null
+  );
+  return { isOpen, returned };
 }
 
 function slugFromUrl() {
@@ -19,6 +67,7 @@ function slugFromUrl() {
 export default function ProjectDialogProvider({ children, lang = "en" }) {
   const [state, setState] = useState({ slug: null, shot: 0, returned: null });
   const [exiting, setExiting] = useState([]);
+  const [store] = useState(createStore);
   const slugRef = useRef(null);
   slugRef.current = state.slug;
   const pushedEntry = useRef(false);
@@ -105,10 +154,11 @@ export default function ProjectDialogProvider({ children, lang = "en" }) {
     liveShot.current = value;
   }, []);
 
-  const value = useMemo(
-    () => ({ open, close, selected: state.slug, exiting, returned: state.returned, lang }),
-    [open, close, state.slug, exiting, state.returned, lang]
-  );
+  useLayoutEffect(() => {
+    store.set({ selected: state.slug, exiting, returned: state.returned });
+  }, [store, state.slug, exiting, state.returned]);
+
+  const value = useMemo(() => ({ open, close, lang, store }), [open, close, lang, store]);
 
   const project = state.slug ? PROJECTS_BY_SLUG[state.slug] : null;
 

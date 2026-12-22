@@ -226,6 +226,28 @@
   font-size: 13.5px;
 }
 
+.thumb-strip {
+  --tw: 112px;
+}
+@media (min-width: 640px) {
+  .thumb-strip {
+    --tw: 144px;
+  }
+}
+.thumb-ring {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: calc(var(--tw) + 8px);
+  height: calc(var(--tw) * 0.625 + 8px);
+  border-radius: 13px;
+  box-shadow:
+    0 0 0 2px var(--accent, var(--color-accent)),
+    0 0 22px -4px var(--accent, var(--color-accent));
+  pointer-events: none;
+  transform: translate3d(calc(var(--i, 0) * (var(--tw) + 12px)), 0, 0);
+  transition: transform 0.28s ease-in-out;
+}
 .thumb-strip button > span:last-child {
   transform: translate3d(0, 0, 0);
   transition: opacity 0.3s ease-in-out, transform 0.35s ease-in-out;
@@ -262,6 +284,7 @@
   .phone-row .device,
   .store-btn,
   .store-btn::before,
+  .thumb-ring,
   .thumb-strip button > span:last-child {
     transition-duration: 0.01ms !important;
   }

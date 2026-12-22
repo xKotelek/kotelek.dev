@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useReducedMotion } from "motion/react";
 
-const FADE_MS = 400;
+const FADE_MS = 340;
 const DEPTH = 4;
-const FADE = `opacity ${FADE_MS}ms ease-in-out, transform ${FADE_MS}ms ease-in-out, filter ${FADE_MS}ms ease-in-out`;
+const FADE = `opacity ${FADE_MS}ms ease-in-out, transform ${FADE_MS}ms ease-in-out`;
 const FADE_REDUCED = "opacity 200ms ease-in-out";
 
 function whenReady(img) {
@@ -85,7 +85,6 @@ export function shotStyle(i, stack, reduced, instant) {
     return {
       opacity: 0,
       transform: reduced ? "none" : "scale(1.02)",
-      filter: reduced ? "none" : "blur(3px)",
       zIndex: 0,
       transition: "none",
     };
@@ -93,7 +92,6 @@ export function shotStyle(i, stack, reduced, instant) {
   return {
     opacity: 1,
     transform: reduced ? "none" : "scale(1)",
-    filter: "none",
     zIndex: pos + 1,
     transition: instant ? "none" : reduced ? FADE_REDUCED : FADE,
   };

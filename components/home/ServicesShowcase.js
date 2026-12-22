@@ -229,35 +229,47 @@ function Rail({ items, visuals, t }) {
   useEffect(() => {
     const rail = railRef.current;
     if (!rail) return;
+    let metrics = null;
     const measure = () => {
-      frame.current = 0;
       const card = rail.firstElementChild;
-      if (!card) return;
+      if (!card) return null;
       const styles = getComputedStyle(rail);
       const gap = parseFloat(styles.columnGap) || 0;
       const inner = rail.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0);
       const step = card.getBoundingClientRect().width + gap;
       const max = rail.scrollWidth - rail.clientWidth;
       const fraction = Math.min(1, rail.clientWidth / rail.scrollWidth);
-      const progress = max > 0 ? rail.scrollLeft / max : 0;
+      if (thumbRef.current) thumbRef.current.style.width = `${(fraction * 100).toFixed(2)}%`;
+      return { step, max, fraction, per: Math.max(1, Math.round((inner + gap) / step)) };
+    };
+    const update = () => {
+      frame.current = 0;
+      if (!metrics) metrics = measure();
+      if (!metrics) return;
+      const { step, max, fraction, per } = metrics;
+      const left = rail.scrollLeft;
+      const progress = max > 0 ? left / max : 0;
       if (thumbRef.current) {
-        thumbRef.current.style.width = `${(fraction * 100).toFixed(2)}%`;
         thumbRef.current.style.transform = `translate3d(${(progress * (1 / fraction - 1) * 100).toFixed(2)}%, 0, 0)`;
       }
-      const per = Math.max(1, Math.round((inner + gap) / step));
-      const index = rail.scrollLeft >= max - 2 ? count - per : Math.round(rail.scrollLeft / step);
+      const index = left >= max - 2 ? count - per : Math.round(left / step);
       setView((v) => (v.index === index && v.per === per ? v : { index, per }));
     };
     const schedule = () => {
-      if (!frame.current) frame.current = requestAnimationFrame(measure);
+      if (!frame.current) frame.current = requestAnimationFrame(update);
     };
-    measure();
+    const resize = () => {
+      metrics = null;
+      schedule();
+    };
+    update();
+    const observer = new ResizeObserver(resize);
+    observer.observe(rail);
     rail.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame.current);
+      observer.disconnect();
       rail.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
     };
   }, [count]);
 

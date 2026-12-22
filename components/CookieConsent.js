@@ -10,6 +10,9 @@ const OPEN_EVENT = "xk:consent-open";
 const READY_EVENT = "xk:ready";
 const INTRO_DELAY = 700;
 
+let hydrated = false;
+let wasOpen = false;
+
 const COPY = {
   en: {
     region: "Analytics consent",
@@ -65,13 +68,15 @@ export function PrivacySettingsButton({ className, lang = "en" }) {
 }
 
 export default function CookieConsent({ lang = "en" }) {
-  const [choice, setChoice] = useState(undefined);
-  const [open, setOpen] = useState(false);
-  const [stage, setStage] = useState("shown");
+  const [resume] = useState(() => hydrated && wasOpen && readChoice() === null);
+  const [choice, setChoice] = useState(() => (hydrated ? readChoice() : undefined));
+  const [open, setOpen] = useState(resume);
+  const [stage, setStage] = useState(resume ? "under" : "shown");
   const reduce = useReducedMotion();
   const copy = COPY[lang] ?? COPY.en;
 
   useEffect(() => {
+    hydrated = true;
     setChoice(readChoice());
     const reopen = () => {
       setStage("shown");
@@ -84,6 +89,10 @@ export default function CookieConsent({ lang = "en" }) {
   useEffect(() => {
     if (choice === undefined) return;
     if (choice !== null) {
+      signalReady();
+      return;
+    }
+    if (resume) {
       signalReady();
       return;
     }
@@ -106,7 +115,11 @@ export default function CookieConsent({ lang = "en" }) {
       document.removeEventListener("xk:intro", onIntro);
       clearTimeout(timer);
     };
-  }, [choice]);
+  }, [choice, resume]);
+
+  useEffect(() => {
+    wasOpen = open;
+  }, [open]);
 
   const decide = (value) => {
     writeChoice(value);
@@ -114,10 +127,8 @@ export default function CookieConsent({ lang = "en" }) {
     setOpen(false);
   };
 
-  const hidden = reduce ? { opacity: 0 } : { opacity: 0, y: 12, filter: "blur(4px)" };
-  const shown = reduce
-    ? { opacity: 1 }
-    : { opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } };
+  const hidden = reduce ? { opacity: 0 } : { opacity: 0, y: 16 };
+  const shown = reduce ? { opacity: 1 } : { opacity: 1, y: 0 };
 
   return (
     <>
@@ -131,8 +142,12 @@ export default function CookieConsent({ lang = "en" }) {
             aria-describedby="xk-consent-text xk-consent-more"
             initial={stage === "under" ? false : hidden}
             animate={stage === "hidden" ? hidden : shown}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12, filter: ["blur(0px)", "blur(4px)"] }}
-            transition={stage === "hidden" ? { duration: 0 } : { duration: 0.31, ease: EASE_IN_OUT }}
+            exit={
+              reduce
+                ? { opacity: 0, transition: { duration: 0.18, ease: EASE_IN_OUT } }
+                : { opacity: 0, y: 12, transition: { duration: 0.2, ease: EASE_IN_OUT } }
+            }
+            transition={stage === "hidden" ? { duration: 0 } : { duration: 0.3, ease: EASE_IN_OUT }}
             className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] z-[90] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:left-[max(1.5rem,env(safe-area-inset-left))] sm:right-auto sm:w-[22rem]"
           >
             <div className="panel rounded-[20px] bg-surface-2 p-4 sm:rounded-[24px] sm:p-5 shadow-[0_24px_48px_-16px_rgb(0_0_0/0.8)] ring-1 ring-line-strong">

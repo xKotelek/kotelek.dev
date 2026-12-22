@@ -1,102 +1,119 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  ArrowLeft,
-  Backpack,
-  Bell,
-  Bookmark,
-  Check,
-  Footprints,
-  Headphones,
-  House,
-  Search,
-  Shirt,
-  Wrench,
-} from "lucide-react";
+import { Bell } from "lucide-react";
 import { EASE_IN_OUT } from "@/lib/motion";
+import { IPhone, Pixel } from "@/components/devices/Phone";
+import ProductArt from "@/components/devices/ProductArt";
 import { SampleBadge, Segmented, rovingKeys, useShowcase } from "@/components/services/showcase/shared";
 
-const ITEM_ICONS = [Footprints, Backpack, Headphones, Shirt];
-const HUES = [268, 205, 330, 160];
-const NAV_ICONS = [House, Search, Bookmark, Wrench];
+const NAV_ICONS = ["house", "search", "heart", "user"];
+const SIZES = ["40", "41", "42", "43", "44"];
 
-function Thumb({ index, className = "" }) {
-  const Icon = ITEM_ICONS[index % ITEM_ICONS.length];
+function IosTabBar({ app, tab }) {
   return (
-    <span
-      className={`grid place-items-center ${className}`}
-      style={{ background: `radial-gradient(90% 90% at 30% 20%, hsl(${HUES[index % 4]} 70% 60% / 0.5), transparent 72%), #1d1d23` }}
-    >
-      <Icon className="size-[45%] text-white/85" strokeWidth={1.5} />
-    </span>
+    <div className="mb-ios-tabbar">
+      {app.nav.map((label, i) => {
+        const on = (tab === 1 ? 1 : 0) === i;
+        return (
+          <span key={label} className="mb-ios-tab" data-on={on || undefined}>
+            <i className={`dv-ic dv-ic-${NAV_ICONS[i]}${on && i === 0 ? "-fill" : ""}`} />
+            <span>{label}</span>
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
 function IosScreen({ tab, app, onOpen }) {
   const product = app.products[0];
   return (
-    <div className="flex h-full flex-col bg-[#09090b] text-white">
-      <div className="flex items-center justify-between px-[1.6em] pt-[0.9em] text-[0.95em] font-semibold">
-        <span>9:41</span>
-        <span className="flex items-center gap-[0.3em]">
-          <span className="h-[0.7em] w-[1em] rounded-[0.15em] bg-white/90" />
-          <span className="h-[0.8em] w-[1.6em] rounded-[0.25em] ring-1 ring-white/70" />
-        </span>
-      </div>
-      <div className="min-h-0 flex-1 overflow-hidden px-[1.2em] pt-[1.4em]">
+    <div className="mb-screen mb-ios">
+      <div key={tab} className="mb-fade">
         {tab === 2 ? (
           <>
-            <span className="flex items-center gap-[0.2em] text-[1em] text-accent-soft">
-              <ArrowLeft className="size-[1.1em]" />
-              {app.tabs[0]}
-            </span>
-            <Thumb index={0} className="mt-[0.8em] aspect-square w-full rounded-[1.2em]" />
-            <p className="mt-[0.8em] text-[1.6em] font-bold leading-tight">{product.name}</p>
-            <p className="text-[1.1em] text-white/60">{product.price}</p>
-            <span className="mt-[0.9em] block rounded-[0.9em] bg-accent-strong py-[0.7em] text-center text-[1em] font-semibold">{app.open}</span>
-            <span className="mt-[0.5em] block rounded-[0.9em] bg-white/10 py-[0.7em] text-center text-[1em] font-semibold text-accent-soft">
-              {app.save}
-            </span>
+            <div className="mb-ios-nav">
+              <i className="dv-ic dv-ic-chevron-left size-[2.4em]" />
+              <span>{app.tabs[0]}</span>
+              <span className="ml-auto flex gap-[1.6em]">
+                <i className="dv-ic dv-ic-heart size-[2.1em]" />
+                <i className="dv-ic dv-ic-bag size-[2.1em]" />
+              </span>
+            </div>
+            <ProductArt index={0} className="mx-[1.6em] mt-[0.8em] aspect-square rounded-[2.2em]" />
+            <div className="px-[1.6em]">
+              <p className="mt-[1.4em] text-[1.4em] font-semibold uppercase tracking-[0.04em] text-[#a46bff]">{app.categories[1]}</p>
+              <p className="mt-[0.2em] text-[2.6em] font-bold leading-[1.1] tracking-[-0.02em]">{product.name}</p>
+              <p className="mt-[0.3em] text-[2em] font-semibold text-white/90">{product.price}</p>
+              <p className="mt-[1.2em] text-[1.4em] font-semibold text-white/60">{app.sizeLabel}</p>
+              <div className="mt-[0.6em] flex gap-[0.7em]">
+                {SIZES.map((size, i) => (
+                  <span key={size} className={`mb-ios-size ${i === 1 ? "mb-ios-size-on" : ""}`}>
+                    {size}
+                  </span>
+                ))}
+              </div>
+              <span className="mb-ios-cta mt-[1.6em]">
+                <i className="dv-ic dv-ic-bag size-[1.1em]" />
+                {app.open}
+              </span>
+            </div>
           </>
         ) : (
           <>
-            <p className="text-[2.2em] font-bold leading-none tracking-[-0.02em]">{tab === 0 ? app.tabs[0] : app.tabs[1]}</p>
+            <div className="mb-ios-head">
+              <p className="mb-ios-title">{tab === 0 ? app.tabs[0] : app.tabs[1]}</p>
+              <span className="mb-ios-avatar">
+                <i className="dv-ic dv-ic-bell size-[1.9em]" />
+              </span>
+            </div>
             {tab === 1 && (
-              <span className="mt-[0.8em] flex items-center gap-[0.4em] rounded-[0.8em] bg-white/10 px-[0.7em] py-[0.55em] text-[1em] text-white/55">
-                <Search className="size-[1em]" />
-                {app.query}
+              <span className="mb-ios-search">
+                <i className="dv-ic dv-ic-search size-[1.7em] text-[#8e8e93]" />
+                <span>{app.query}</span>
               </span>
             )}
-            <div className="mt-[0.8em] flex gap-[0.4em] overflow-hidden text-[0.9em]">
+            <div className="mb-ios-chips">
               {(tab === 0 ? app.categories : app.filters).map((chip, i) => (
-                <span
-                  key={chip}
-                  className={`shrink-0 rounded-full px-[0.8em] py-[0.3em] font-medium ${i === 0 ? "bg-white text-black" : "bg-white/10 text-white/80"}`}
-                >
+                <span key={chip} className={`mb-ios-chip ${i === 0 ? "mb-ios-chip-on" : ""}`}>
                   {chip}
                 </span>
               ))}
             </div>
             {tab === 0 ? (
-              <div className="mt-[1em] grid grid-cols-2 gap-[0.6em]">
-                {app.products.map((item, i) => (
-                  <span key={item.name} onClick={onOpen} className="block cursor-pointer">
-                    <Thumb index={i} className="aspect-square w-full rounded-[1em]" />
-                    <span className="mt-[0.3em] block truncate text-[0.95em] font-medium">{item.name}</span>
-                    <span className="block text-[0.85em] text-white/55">{item.price}</span>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <div className="mt-[0.8em] divide-y divide-white/10">
-                {app.products.map((item, i) => (
-                  <span key={item.name} onClick={onOpen} className="flex cursor-pointer items-center gap-[0.7em] py-[0.55em]">
-                    <Thumb index={i} className="size-[3.2em] shrink-0 rounded-[0.7em]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[1em] font-medium">{item.name}</span>
-                      <span className="block text-[0.85em] text-white/55">{item.price}</span>
+              <>
+                <div className="mb-ios-section">
+                  <span>{app.section}</span>
+                  <span className="mb-ios-link">{app.seeAll}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-[1.2em] gap-y-[1.6em] px-[1.6em]">
+                  {app.products.map((item, i) => (
+                    <span key={item.name} onClick={onOpen} className="block cursor-pointer">
+                      <span className="relative block">
+                        <ProductArt index={i} className="aspect-square w-full rounded-[1.4em]" />
+                        {i === 0 && (
+                          <span className="mb-ios-fav">
+                            <i className="dv-ic dv-ic-heart-fill size-[1.4em]" />
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-[0.7em] block truncate text-[1.5em] font-semibold tracking-[-0.01em]">{item.name}</span>
+                      <span className="block text-[1.4em] text-white/55">{item.price}</span>
                     </span>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="mt-[0.6em] pl-[1.6em]">
+                {app.products.map((item, i) => (
+                  <span key={item.name} onClick={onOpen} className="mb-ios-row">
+                    <ProductArt index={i} className="size-[6.2em] shrink-0 rounded-[1.1em]" />
+                    <span className="mb-ios-row-text">
+                      <span className="block truncate text-[1.7em] font-medium tracking-[-0.01em]">{item.name}</span>
+                      <span className="block text-[1.4em] text-white/55">{item.price}</span>
+                    </span>
+                    <i className="dv-ic dv-ic-chevron-right mr-[1.6em] size-[1.7em] shrink-0 text-white/30" />
                   </span>
                 ))}
               </div>
@@ -104,18 +121,25 @@ function IosScreen({ tab, app, onOpen }) {
           </>
         )}
       </div>
-      <div className="grid grid-cols-4 border-t border-white/10 bg-white/[0.04] px-[0.6em] pb-[1.6em] pt-[0.6em] text-[0.75em]">
-        {app.nav.map((label, i) => {
-          const Icon = NAV_ICONS[i];
-          const on = (tab === 1 ? 1 : 0) === i;
-          return (
-            <span key={label} className={`flex flex-col items-center gap-[0.2em] ${on ? "text-accent-soft" : "text-white/45"}`}>
-              <Icon className="size-[1.9em]" />
-              {label}
+      <IosTabBar app={app} tab={tab} />
+    </div>
+  );
+}
+
+function AndroidNav({ app, tab }) {
+  return (
+    <div className="mb-and-nav">
+      {app.nav.map((label, i) => {
+        const on = (tab === 1 ? 1 : 0) === i;
+        return (
+          <span key={label} className="mb-and-tab" data-on={on || undefined}>
+            <span className="mb-and-pill">
+              <i className={`dv-ic dv-ic-${NAV_ICONS[i]}${on && i === 0 ? "-fill" : ""} size-[2.4em]`} />
             </span>
-          );
-        })}
-      </div>
+            <span className="truncate">{label}</span>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -123,75 +147,81 @@ function IosScreen({ tab, app, onOpen }) {
 function AndroidScreen({ tab, app, onOpen }) {
   const product = app.products[0];
   return (
-    <div className="flex h-full flex-col bg-[#121016] text-[#e7e0ec]">
-      <div className="flex items-center justify-between px-[1.3em] pt-[0.7em] text-[0.9em]">
-        <span>12:00</span>
-        <span className="flex items-center gap-[0.35em]">
-          <span className="h-[0.75em] w-[0.75em] rotate-45 rounded-[0.1em] bg-[#e7e0ec]/85" />
-          <span className="h-[0.85em] w-[0.5em] rounded-[0.12em] bg-[#e7e0ec]/85" />
-        </span>
-      </div>
-      <div className="flex items-center justify-between px-[1.2em] pb-[0.4em] pt-[1em]">
-        {tab === 2 ? (
-          <ArrowLeft className="size-[1.6em]" />
-        ) : (
-          <span className="text-[1.6em] font-normal">{tab === 0 ? app.tabs[0] : app.tabs[1]}</span>
-        )}
-        <Bell className="size-[1.4em] text-[#cac4d0]" />
-      </div>
-      <div className="min-h-0 flex-1 overflow-hidden px-[1.2em]">
+    <div className="mb-screen mb-and">
+      <div key={tab} className="mb-fade">
         {tab === 2 ? (
           <>
-            <Thumb index={0} className="aspect-square w-full rounded-[1.6em]" />
-            <p className="mt-[0.8em] text-[1.5em] leading-tight">{product.name}</p>
-            <p className="text-[1.05em] text-[#cac4d0]">{product.price}</p>
-            <span className="mt-[0.9em] block rounded-full bg-[#d0bcff] py-[0.7em] text-center text-[1em] font-medium text-[#381e72]">
-              {app.open}
-            </span>
-            <span className="mt-[0.5em] block rounded-full py-[0.65em] text-center text-[1em] font-medium text-[#d0bcff] ring-1 ring-[#938f99]">
-              {app.save}
-            </span>
+            <div className="mb-and-bar">
+              <i className="dv-ic dv-ic-back size-[2.4em]" />
+              <span className="ml-auto flex gap-[2.2em]">
+                <i className="dv-ic dv-ic-heart size-[2.4em]" />
+                <i className="dv-ic dv-ic-bag size-[2.4em]" />
+              </span>
+            </div>
+            <ProductArt index={0} className="mx-[1.6em] aspect-square rounded-[2.8em]" />
+            <div className="px-[2em]">
+              <p className="mt-[1.6em] text-[2.6em] leading-[1.15]">{product.name}</p>
+              <p className="mt-[0.3em] text-[2.2em] font-medium text-[#d0bcff]">{product.price}</p>
+              <p className="mt-[1.2em] text-[1.4em] font-medium text-[#cac4d0]">{app.sizeLabel}</p>
+              <div className="mt-[0.7em] flex gap-[0.7em]">
+                {SIZES.map((size, i) => (
+                  <span key={size} className={`mb-and-size ${i === 1 ? "mb-and-size-on" : ""}`}>
+                    {size}
+                  </span>
+                ))}
+              </div>
+              <span className="mb-and-cta mt-[1.8em]">{app.open}</span>
+              <span className="mb-and-cta mb-and-cta-alt mt-[0.8em]">
+                <i className="dv-ic dv-ic-bookmark size-[1.1em]" />
+                {app.save}
+              </span>
+            </div>
           </>
         ) : (
           <>
-            {tab === 1 && (
-              <span className="mb-[0.7em] flex items-center gap-[0.6em] rounded-full bg-[#2b2930] px-[1em] py-[0.7em] text-[1em] text-[#cac4d0]">
-                <Search className="size-[1.1em]" />
-                {app.query}
+            {tab === 0 ? (
+              <div className="mb-and-bar">
+                <span className="text-[2.2em]">{app.tabs[0]}</span>
+                <span className="ml-auto flex items-center gap-[2em]">
+                  <i className="dv-ic dv-ic-bell size-[2.4em] text-[#cac4d0]" />
+                  <span className="mb-and-avatar">S</span>
+                </span>
+              </div>
+            ) : (
+              <span className="mb-and-search">
+                <i className="dv-ic dv-ic-search size-[2.4em] shrink-0" />
+                <span className="flex-1 truncate">{app.query}</span>
+                <span className="mb-and-avatar">S</span>
               </span>
             )}
-            <div className="flex gap-[0.45em] overflow-hidden text-[0.88em]">
+            <div className="mb-and-chips">
               {(tab === 0 ? app.categories : app.filters).map((chip, i) => (
-                <span
-                  key={chip}
-                  className={`flex shrink-0 items-center gap-[0.3em] rounded-[0.6em] px-[0.75em] py-[0.35em] ${
-                    i === 0 ? "bg-[#4a4458] text-[#e8def8]" : "text-[#cac4d0] ring-1 ring-inset ring-[#938f99]"
-                  }`}
-                >
-                  {i === 0 && <Check className="size-[1em]" />}
+                <span key={chip} className={`mb-and-chip ${i === 0 ? "mb-and-chip-on" : ""}`}>
+                  {i === 0 && <i className="dv-ic dv-ic-check size-[1.3em]" />}
                   {chip}
                 </span>
               ))}
             </div>
             {tab === 0 ? (
-              <div className="mt-[0.9em] grid grid-cols-2 gap-[0.6em]">
+              <div className="mt-[1.4em] grid grid-cols-2 gap-[0.8em] px-[1.6em]">
                 {app.products.map((item, i) => (
-                  <span key={item.name} onClick={onOpen} className="block cursor-pointer overflow-hidden rounded-[1em] bg-[#211f26]">
-                    <Thumb index={i} className="aspect-[4/3] w-full" />
-                    <span className="block truncate px-[0.6em] pt-[0.4em] text-[0.95em]">{item.name}</span>
-                    <span className="block px-[0.6em] pb-[0.5em] text-[0.85em] text-[#cac4d0]">{item.price}</span>
+                  <span key={item.name} onClick={onOpen} className="mb-and-card">
+                    <ProductArt index={i} className="aspect-[1/0.9] w-full" />
+                    <span className="block truncate px-[1.2em] pt-[0.9em] text-[1.6em]">{item.name}</span>
+                    <span className="block px-[1.2em] pb-[1em] text-[1.4em] text-[#cac4d0]">{item.price}</span>
                   </span>
                 ))}
               </div>
             ) : (
-              <div className="mt-[0.6em]">
+              <div className="mt-[0.8em]">
                 {app.products.map((item, i) => (
-                  <span key={item.name} onClick={onOpen} className="flex cursor-pointer items-center gap-[0.8em] py-[0.5em]">
-                    <Thumb index={i} className="size-[3.2em] shrink-0 rounded-full" />
+                  <span key={item.name} onClick={onOpen} className="mb-and-row">
+                    <ProductArt index={i} className="size-[5.6em] shrink-0 rounded-[0.8em]" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[1em]">{item.name}</span>
-                      <span className="block text-[0.85em] text-[#cac4d0]">{item.price}</span>
+                      <span className="block truncate text-[1.6em]">{item.name}</span>
+                      <span className="block text-[1.4em] text-[#cac4d0]">{item.price}</span>
                     </span>
+                    <i className="dv-ic dv-ic-chevron-right size-[2.4em] shrink-0 text-[#cac4d0]" />
                   </span>
                 ))}
               </div>
@@ -199,89 +229,64 @@ function AndroidScreen({ tab, app, onOpen }) {
           </>
         )}
       </div>
-      <div className="grid grid-cols-4 bg-[#1d1b20] px-[0.4em] pb-[1.3em] pt-[0.7em] text-[0.75em]">
-        {app.nav.map((label, i) => {
-          const Icon = NAV_ICONS[i];
-          const on = (tab === 1 ? 1 : 0) === i;
-          return (
-            <span key={label} className="flex flex-col items-center gap-[0.3em]">
-              <span className={`grid h-[2.6em] w-[4.6em] place-items-center rounded-full ${on ? "bg-[#4a4458] text-[#e8def8]" : "text-[#cac4d0]"}`}>
-                <Icon className="size-[1.8em]" />
-              </span>
-              <span className={on ? "font-medium text-[#e8def8]" : "text-[#cac4d0]"}>{label}</span>
-            </span>
-          );
-        })}
-      </div>
+      <AndroidNav app={app} tab={tab} />
     </div>
   );
 }
 
-function Push({ platform, app }) {
+function Push({ platform, app, reduced }) {
   const ios = platform === "ios";
+  const away = reduced ? "0%" : "-130%";
   return (
     <motion.div
-      initial={{ y: "-140%", opacity: 0 }}
-      animate={{ y: "0%", opacity: 1 }}
-      exit={{ y: "-140%", opacity: 0 }}
-      transition={{ duration: 0.45, ease: EASE_IN_OUT }}
-      className={`absolute inset-x-[0.6em] top-[2.6em] z-20 flex gap-[0.6em] p-[0.7em] text-left shadow-[0_1em_2em_-0.6em_rgb(0_0_0/0.8)] ${
-        ios ? "rounded-[1.3em] bg-[#2c2c30]/95 text-white" : "rounded-[1.1em] bg-[#2b2930] text-[#e7e0ec]"
-      }`}
+      initial={{ y: away, opacity: 0 }}
+      animate={{ y: "0%", opacity: 1, transition: { duration: reduced ? 0.2 : 0.35, ease: EASE_IN_OUT } }}
+      exit={{ y: away, opacity: 0, transition: { duration: reduced ? 0.15 : 0.25, ease: EASE_IN_OUT } }}
+      className={`dv-push ${ios ? "dv-push-ios" : "dv-push-android"}`}
     >
-      <span className={`grid size-[2.4em] shrink-0 place-items-center bg-accent ${ios ? "rounded-[0.6em]" : "rounded-full"}`}>
-        <Bell className="size-[1.2em] text-white" />
+      <span className="dv-push-icon">
+        <i className="dv-ic dv-ic-bag" />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex justify-between text-[0.8em] opacity-70">
-          <span>{app.name}</span>
-          <span>{app.now}</span>
+      {ios ? (
+        <span className="dv-push-body">
+          <span className="dv-push-row">
+            <span className="dv-push-title dv-clip">{app.pushTitle}</span>
+            <span className="dv-push-time">{app.now}</span>
+          </span>
+          <span className="dv-push-text">{app.pushBody}</span>
         </span>
-        <span className="block truncate text-[0.95em] font-semibold">{app.pushTitle}</span>
-        <span className="block text-[0.85em] leading-snug opacity-80">{app.pushBody}</span>
-      </span>
+      ) : (
+        <span className="dv-push-body">
+          <span className="dv-push-meta dv-clip">
+            {app.name} · {app.now}
+          </span>
+          <span className="dv-push-title dv-clip">{app.pushTitle}</span>
+          <span className="dv-push-text">{app.pushBody}</span>
+        </span>
+      )}
     </motion.div>
   );
 }
 
-function Phone({ platform, tab, app, push, onOpen, onFront, front, caption, via, pushVersion }) {
+function Phone({ platform, tab, app, push, onOpen, onFront, front, caption, via, pushVersion, reduced }) {
   const ios = platform === "ios";
+  const Frame = ios ? IPhone : Pixel;
+  const overlay = (
+    <>
+      <AnimatePresence>{push && <Push key={pushVersion} platform={platform} app={app} reduced={reduced} />}</AnimatePresence>
+      <span className="mb-scrim" />
+    </>
+  );
   return (
     <div
       onClick={onFront}
-      className={`absolute top-0 flex h-full -translate-x-1/2 flex-col items-center transition-[translate,scale,filter] duration-500 ease-in-out motion-reduce:transition-none ${
-        ios ? "left-[35%] lg:left-[38%]" : "left-[65%] lg:left-[62%]"
-      } ${front ? "z-20" : "z-10 scale-[0.9] brightness-[0.55] lg:scale-100 lg:brightness-100"}`}
+      data-front={front}
+      className={`mb-phone ${ios ? "left-[33%] lg:left-[37%]" : "left-[67%] lg:left-[63%]"} ${front ? "z-20" : "z-10"}`}
     >
-      <div
-        className={`relative h-[calc(100%-44px)] overflow-hidden bg-black p-[2.2%] shadow-[0_40px_80px_-30px_rgb(0_0_0/0.9),0_0_0_1px_rgb(255_255_255/0.14)] ${
-          ios ? "rounded-[13%/6.2%]" : "rounded-[10%/4.8%]"
-        }`}
-        style={{ aspectRatio: "9 / 19.5" }}
-        aria-hidden="true"
-      >
-        <div
-          className={`relative h-full overflow-hidden [container-type:inline-size] ${ios ? "rounded-[11%/5.2%]" : "rounded-[8.5%/4%]"}`}
-        >
-          <div className="h-full" style={{ fontSize: "3.9cqw" }}>
-            {ios ? <IosScreen tab={tab} app={app} onOpen={onOpen} /> : <AndroidScreen tab={tab} app={app} onOpen={onOpen} />}
-            {ios ? (
-              <span className="absolute left-1/2 top-[1.1%] h-[3.6%] w-[30%] -translate-x-1/2 rounded-full bg-black" />
-            ) : (
-              <span className="absolute left-1/2 top-[1.3%] size-[3.4%] -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10" />
-            )}
-            <span
-              className={`absolute bottom-[0.9%] left-1/2 h-[0.5%] -translate-x-1/2 rounded-full ${ios ? "w-[36%] bg-white/80" : "w-[28%] bg-white/50"}`}
-            />
-            <AnimatePresence>{push && <Push key={pushVersion} platform={platform} app={app} />}</AnimatePresence>
-          </div>
-        </div>
-      </div>
-      <p
-        className={`mt-3 flex items-center gap-1.5 whitespace-nowrap text-[12px] text-muted transition-opacity duration-300 ease-in-out motion-reduce:transition-none ${
-          front ? "" : "max-lg:opacity-0"
-        }`}
-      >
+      <Frame className={ios ? "mb-device mb-device-ios" : "mb-device"} overlay={overlay}>
+        {ios ? <IosScreen tab={tab} app={app} onOpen={onOpen} /> : <AndroidScreen tab={tab} app={app} onOpen={onOpen} />}
+      </Frame>
+      <p className="mb-caption mt-3 flex items-center gap-1.5 whitespace-nowrap text-[12px] text-muted">
         <img src={ios ? "/icons/apple.svg" : "/icons/android.svg"} alt="" width={14} height={14} className="size-3.5" />
         {caption}
         <span
@@ -365,7 +370,12 @@ export default function MobileShowcase({ copy, ui }) {
         />
       </div>
 
-      <div id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-tab-${tab}`} className="relative mt-5 h-[440px] sm:h-[540px]">
+      <div
+        id={`${uid}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${uid}-tab-${tab}`}
+        className="mb-stage relative mt-5 h-[440px] sm:h-[540px]"
+      >
         <p className="sr-only" aria-live="polite">
           {copy.descriptions[tab]}
           {push ? ` ${copy.pushSent}` : ""}
@@ -381,6 +391,7 @@ export default function MobileShowcase({ copy, ui }) {
           front={front === "ios"}
           caption={copy.captions[0]}
           via="APNs"
+          reduced={reduced}
         />
         <Phone
           platform="android"
@@ -393,6 +404,7 @@ export default function MobileShowcase({ copy, ui }) {
           front={front === "android"}
           caption={copy.captions[1]}
           via="FCM"
+          reduced={reduced}
         />
       </div>
     </div>

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AlertCircle, ArrowRight, Check, Loader2 } from "lucide-react";
+import LoopGate from "@/components/motion/LoopGate";
 import Spotlight from "@/components/motion/Spotlight";
 import { EASE, EASE_IN_OUT } from "@/lib/motion";
 
@@ -17,8 +18,9 @@ const SPARKS = Array.from({ length: 10 }, (_, i) => {
 const rise = (delay) => ({
   initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.4, ease: EASE, delay },
+  transition: { duration: 0.45, ease: EASE_IN_OUT, delay },
 });
+const SWAP = { duration: 0.16, ease: EASE };
 
 const plLeft = (n) => {
   if (n === 1) return "Został 1 znak";
@@ -250,14 +252,15 @@ export default function ContactForm({ lang = "en" }) {
         className="pointer-events-none absolute inset-x-[10%] top-0 -z-10 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent"
       />
       <span aria-hidden="true" className="beam-line inset-x-[10%]" />
+      <LoopGate />
       <AnimatePresence mode="wait" initial={false}>
         {status === "success" ? (
           <motion.div
             key="success"
-            initial={{ opacity: 0, y: 16, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
-            exit={{ opacity: 0, y: -10, filter: ["blur(0px)", "blur(6px)"] }}
-            transition={{ duration: 0.37, ease: EASE }}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10, transition: { duration: 0.2, ease: EASE } }}
+            transition={{ duration: 0.35, ease: EASE_IN_OUT }}
             className="flex min-h-[520px] flex-col items-center justify-center px-2 py-10 text-center"
             role="status"
           >
@@ -323,10 +326,10 @@ export default function ContactForm({ lang = "en" }) {
             ref={formRef}
             onSubmit={handleSubmit}
             noValidate
-            initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
-            exit={{ opacity: 0, y: -8, filter: ["blur(0px)", "blur(4px)"], transition: { duration: 0.12, ease: EASE } }}
-            transition={{ duration: 0.31, ease: EASE }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8, transition: { duration: 0.2, ease: EASE } }}
+            transition={{ duration: 0.3, ease: EASE_IN_OUT }}
             className="flex flex-col gap-6"
             aria-label={t.form}
           >
@@ -432,7 +435,7 @@ export default function ContactForm({ lang = "en" }) {
                       initial={{ opacity: 0, y: 8, filter: "blur(3px)" }}
                       animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
                       exit={{ opacity: 0, y: -8, filter: ["blur(0px)", "blur(3px)"] }}
-                      transition={{ duration: 0.12, ease: EASE }}
+                      transition={SWAP}
                     >
                       <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                       {t.sending}
@@ -444,7 +447,7 @@ export default function ContactForm({ lang = "en" }) {
                       initial={{ opacity: 0, y: 8, filter: "blur(3px)" }}
                       animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
                       exit={{ opacity: 0, y: -8, filter: ["blur(0px)", "blur(3px)"] }}
-                      transition={{ duration: 0.12, ease: EASE }}
+                      transition={SWAP}
                     >
                       {t.send}
                       <ArrowRight className="btn-arrow size-4" aria-hidden="true" />

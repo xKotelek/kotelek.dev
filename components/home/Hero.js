@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import SkillsOrbit from "@/components/SkillsOrbit";
 import SocialIcon from "@/components/SocialIcon";
+import LoopGate from "@/components/motion/LoopGate";
 import Magnetic from "@/components/motion/Magnetic";
 import Parallax from "@/components/motion/Parallax";
 import { SOCIALS } from "@/lib/site";
@@ -34,6 +35,7 @@ export default function Hero({ lang = "en" }) {
 
   return (
     <section className="relative isolate overflow-hidden pb-14 pt-24 sm:pb-24 sm:pt-40 lg:pt-44" data-cursor-glow>
+      <LoopGate />
       <div aria-hidden="true" className="bg-grid hero-grid pointer-events-none absolute inset-0 -z-10" />
       <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px]">
         <div className="bg-glow-top hero-glow absolute inset-0" />

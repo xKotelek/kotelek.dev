@@ -1,4 +1,5 @@
 import TechChip from "@/components/TechChip";
+import LoopGate from "@/components/motion/LoopGate";
 import { techId } from "@/lib/tech";
 
 const ITEMS = [
@@ -48,6 +49,7 @@ export default function TechMarquee({ lang = "en" }) {
 
   return (
     <section aria-label={t.label} className="enter relative pb-6 pt-2 sm:pb-10" style={{ "--d": "420ms" }}>
+      <LoopGate />
       <div className="marquee" style={{ "--marquee-duration": `${items.length * 3.2}s` }}>
         <div className="marquee-track">
           {group(false)}
