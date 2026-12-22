@@ -39,7 +39,7 @@ const VARIANTS = {
 
 export default function ProjectCard({ slug, variant = "default", priority = false, className = "" }) {
   const project = PROJECTS_BY_SLUG[slug];
-  const { open, selected, returned } = useProjectDialog();
+  const { open, selected, exiting, returned } = useProjectDialog();
   const cardRef = useRef(null);
   const buttonRef = useRef(null);
   const [hovered, setHovered] = useState(false);
@@ -49,7 +49,7 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   const touch = useMediaQuery("(hover: none)");
   const reduced = useReducedMotion();
   const v = VARIANTS[variant];
-  const isOpen = selected === slug;
+  const isOpen = selected === slug || exiting.includes(slug);
   const active = !isOpen && (hovered || focused || (touch && centered));
   const isApp = project.platform === "mobile";
   const shots = project.shots;

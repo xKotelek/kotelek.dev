@@ -1,11 +1,21 @@
 "use client";
-import { motion } from "motion/react";
-import { EASE_IN_OUT } from "@/lib/motion";
+import { motion, useReducedMotion } from "motion/react";
+import { BLUR_EASE, EASE_IN_OUT, blurPulse } from "@/lib/motion";
 import useReveal from "@/components/motion/useReveal";
 
 const WORD = {
   hidden: { y: "110%" },
   show: { y: "0%", transition: { duration: 0.53, ease: EASE_IN_OUT } },
+};
+
+const WORD_BLUR = {
+  hidden: { y: "110%" },
+  show: {
+    y: "0%",
+    filter: blurPulse(0.09, "em"),
+    transitionEnd: { filter: "none" },
+    transition: { duration: 0.53, ease: EASE_IN_OUT, filter: { duration: 0.53, ease: BLUR_EASE } },
+  },
 };
 
 export default function MaskText({
@@ -20,6 +30,7 @@ export default function MaskText({
   const Tag = motion[as];
   const words = text.split(" ");
   const [ref, shown] = useReveal({ amount: 0.5 });
+  const word = useReducedMotion() ? WORD : WORD_BLUR;
 
   return (
     <Tag
@@ -34,7 +45,7 @@ export default function MaskText({
       {words.map((word, i) => (
         <span key={`${word}-${i}`} aria-hidden="true">
           <span className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em] align-top">
-            <motion.span variants={WORD} className={`inline-block ${wordClassName}`}>
+            <motion.span variants={word} className={`inline-block ${wordClassName}`}>
               {word}
             </motion.span>
           </span>

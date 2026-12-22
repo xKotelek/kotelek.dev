@@ -134,8 +134,8 @@ export default function ContactForm() {
           <motion.div
             key="success"
             initial={{ opacity: 0, y: 16, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
+            exit={{ opacity: 0, y: -10, filter: ["blur(0px)", "blur(6px)"] }}
             transition={{ duration: 0.37, ease: EASE }}
             className="flex min-h-[520px] flex-col items-center justify-center px-2 py-10 text-center"
             role="status"
@@ -144,8 +144,8 @@ export default function ContactForm() {
               <motion.span
                 aria-hidden="true"
                 className="absolute inset-0 rounded-full bg-accent/20"
-                initial={{ scale: 0.4, opacity: 0.9 }}
-                animate={{ scale: 1.8, opacity: 0 }}
+                initial={{ scale: 0.4, opacity: 0.9, filter: "blur(0px)" }}
+                animate={{ scale: 1.8, opacity: 0, filter: "blur(6px)" }}
                 transition={{ duration: 0.75, ease: EASE_IN_OUT, delay: 0.16 }}
               />
               <svg viewBox="0 0 96 96" className="size-24" aria-hidden="true">
@@ -188,9 +188,9 @@ export default function ContactForm() {
             ref={formRef}
             onSubmit={handleSubmit}
             noValidate
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8, transition: { duration: 0.12, ease: EASE } }}
+            initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
+            exit={{ opacity: 0, y: -8, filter: ["blur(0px)", "blur(4px)"], transition: { duration: 0.12, ease: EASE } }}
             transition={{ duration: 0.31, ease: EASE }}
             className="flex flex-col gap-6"
             aria-label="Contact form"
@@ -278,9 +278,9 @@ export default function ContactForm() {
                     <motion.span
                       key="sending"
                       className="flex items-center gap-2"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
+                      initial={{ opacity: 0, y: 8, filter: "blur(3px)" }}
+                      animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
+                      exit={{ opacity: 0, y: -8, filter: ["blur(0px)", "blur(3px)"] }}
                       transition={{ duration: 0.12, ease: EASE }}
                     >
                       <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -290,9 +290,9 @@ export default function ContactForm() {
                     <motion.span
                       key="idle"
                       className="flex items-center gap-2"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
+                      initial={{ opacity: 0, y: 8, filter: "blur(3px)" }}
+                      animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
+                      exit={{ opacity: 0, y: -8, filter: ["blur(0px)", "blur(3px)"] }}
                       transition={{ duration: 0.12, ease: EASE }}
                     >
                       Send message

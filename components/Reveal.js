@@ -1,6 +1,6 @@
 "use client";
-import { motion } from "motion/react";
-import { EASE_IN_OUT } from "@/lib/motion";
+import { motion, useReducedMotion } from "motion/react";
+import { BLUR_EASE, EASE_IN_OUT, blurPulse } from "@/lib/motion";
 import useReveal from "@/components/motion/useReveal";
 
 export default function Reveal({
@@ -14,13 +14,17 @@ export default function Reveal({
 }) {
   const Component = motion[as];
   const [ref, shown] = useReveal({ amount, margin: "0px 0px -8% 0px" });
+  const reduced = useReducedMotion();
+  const enter = reduced
+    ? { opacity: 1, y: 0 }
+    : { opacity: 1, y: 0, filter: blurPulse(6), transitionEnd: { filter: "none" } };
   return (
     <Component
       ref={ref}
       className={className}
       initial={{ opacity: 0, y }}
-      animate={shown ? { opacity: 1, y: 0 } : { opacity: 0, y }}
-      transition={{ duration: 0.5, ease: EASE_IN_OUT, delay }}
+      animate={shown ? enter : { opacity: 0, y }}
+      transition={{ duration: 0.5, ease: EASE_IN_OUT, delay, filter: { duration: 0.5, ease: BLUR_EASE, delay } }}
       {...rest}
     >
       {children}

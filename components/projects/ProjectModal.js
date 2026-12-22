@@ -12,7 +12,7 @@ import { EASE, EASE_IN_OUT } from "@/lib/motion";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const OPEN_S = 0.62;
-const CLOSE_S = 0.52;
+const CLOSE_S = 0.42;
 
 function ghostFor(project, shot) {
   if (project.platform === "mobile") return { kind: "app", srcs: project.shots.slice(0, 3).map((s) => s.src) };
@@ -107,7 +107,8 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
     };
   }, []);
 
-  const morphRefs = () => ({
+  const morphRefs = (dir) => ({
+    dir,
     card: originRef?.current,
     panel: panelRef.current,
     shell: shellRef.current,
@@ -118,7 +119,7 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
     isApp,
   });
 
-  const runMorph = (g, from, to, duration, done) => {
+  const runMorph = (g, from, to, duration, ease, done) => {
     rootRef.current?.setAttribute("data-morphing", "");
     hideTargets(g, true);
     applyMorph(g, from);
@@ -126,7 +127,7 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
     morphRef.current = g;
     running.current = animate(from, to, {
       duration,
-      ease: EASE_IN_OUT,
+      ease,
       onUpdate: (v) => {
         progress.current = v;
         applyMorph(g, v);
@@ -142,10 +143,16 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
   const reveal = () => {
     progress.current = 1;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const panel = panelRef.current;
     animate(backdropRef.current, { opacity: [0, 1] }, { duration: 0.42, ease: EASE_IN_OUT });
-    animate(panelRef.current, reduced ? { opacity: [0, 1] } : { opacity: [0, 1], y: [28, 0], scale: [0.98, 1] }, {
-      duration: 0.42,
-      ease: EASE,
+    animate(
+      panel,
+      reduced
+        ? { opacity: [0, 1] }
+        : { opacity: [0, 1], y: [28, 0], scale: [0.98, 1], filter: ["blur(10px)", "blur(0px)"] },
+      { duration: 0.42, ease: EASE }
+    ).then(() => {
+      panel.style.filter = "";
     });
   };
 
@@ -167,12 +174,12 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
         if (cancelled || !presentRef.current) return;
         root.style.visibility = "";
         closeRef.current?.focus({ preventScroll: true });
-        const g = measureMorph(morphRefs());
+        const g = measureMorph(morphRefs("open"));
         if (!g) {
           reveal();
           return;
         }
-        runMorph(g, 0, 1, OPEN_S, (m) => {
+        runMorph(g, 0, 1, OPEN_S, EASE_IN_OUT, (m) => {
           clearMorph(m, true);
           rootRef.current?.removeAttribute("data-morphing");
         });
@@ -184,9 +191,8 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isPresent) return;
-    let cancelled = false;
     const from = progress.current;
     running.current?.stop();
     running.current = null;
@@ -199,32 +205,22 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
       safeToRemove();
       return;
     }
-
-    const close = () => {
-      const g = fromCard ? measureMorph(morphRefs()) : null;
-      if (!g) {
-        animate(backdropRef.current, { opacity: 0 }, { duration: 0.24, ease: EASE_IN_OUT });
-        animate(panelRef.current, { opacity: 0, y: 16 }, { duration: 0.24, ease: EASE_IN_OUT }).then(() => safeToRemove());
-        return;
-      }
-      runMorph(g, from, 0, Math.max(0.22, CLOSE_S * from), (m) => {
-        clearMorph(m);
-        safeToRemove();
-      });
-    };
-
-    if (interrupted || !fromCard) {
-      close();
+    const g = fromCard ? measureMorph(morphRefs("close")) : null;
+    if (!g) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      animate(backdropRef.current, { opacity: 0 }, { duration: 0.24, ease: EASE_IN_OUT });
+      animate(
+        panelRef.current,
+        reduced ? { opacity: 0 } : { opacity: 0, y: 16, filter: ["blur(0px)", "blur(10px)"] },
+        { duration: 0.24, ease: EASE_IN_OUT }
+      ).then(() => safeToRemove());
       return;
     }
-    settleImages([...layerRef.current.querySelectorAll("img")], 160).then(() =>
-      requestAnimationFrame(() => {
-        if (!cancelled) close();
-      })
-    );
-    return () => {
-      cancelled = true;
-    };
+    runMorph(g, from, 0, Math.max(0.2, CLOSE_S * from), EASE, (m) => {
+      if (rootRef.current) rootRef.current.style.visibility = "hidden";
+      clearMorph(m);
+      safeToRemove();
+    });
   }, [isPresent]);
 
   const requestClose = () => {
@@ -452,16 +448,21 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
               <span className="w-[38px]" />
             </div>
             <div className="relative min-h-0 flex-1 overflow-hidden bg-surface-2">
-              <img src={ghost.src} alt="" draggable={false} className="absolute inset-0 size-full object-cover object-top" />
+              <img src={ghost.src} alt="" decoding="sync" draggable={false} className="absolute inset-0 size-full object-cover object-top" />
             </div>
           </div>
         )}
-        {ghost?.kind === "app" &&
-          ghost.srcs.map((src) => (
-            <div key={src} data-ghost-phone data-src={src} className="phone-shot absolute left-0 top-0 will-change-transform">
-              <img src={src} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
-            </div>
-          ))}
+        {ghost?.kind === "app" && (
+          <>
+            <div data-ghost-stage className="morph-stage absolute left-0 top-0" />
+            {ghost.srcs.map((src) => (
+              <div key={src} data-ghost-phone data-src={src} className="phone-shot absolute left-0 top-0 will-change-transform">
+                <img src={src} alt="" decoding="sync" draggable={false} className="absolute inset-0 size-full object-cover" />
+              </div>
+            ))}
+            <div data-ghost-shade className="morph-shade absolute left-0 top-0" />
+          </>
+        )}
       </div>
     </div>,
     document.body

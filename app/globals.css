@@ -457,17 +457,25 @@ body {
     white-space: nowrap;
   }
   .browser-shot {
-    transition: opacity 0.44s ease-in-out, transform 0.87s ease-in-out;
+    transition: opacity 0.44s ease-in-out, transform 0.87s ease-in-out, filter 0.44s ease-in-out;
+  }
+  .browser-shot[aria-hidden="true"] {
+    filter: blur(8px);
+  }
+  .project-card[data-open] .browser-shot {
+    transition: none;
   }
 
   .gallery-shot {
     opacity: 0;
     transform: scale(1.03);
-    transition: opacity 0.34s ease-in-out, transform 0.56s ease-in-out;
+    filter: blur(8px);
+    transition: opacity 0.34s ease-in-out, transform 0.56s ease-in-out, filter 0.34s ease-in-out;
   }
   .gallery-shot.is-active {
     opacity: 1;
     transform: scale(1);
+    filter: none;
   }
   .gallery-arrow {
     position: absolute;
@@ -585,11 +593,13 @@ body {
   .card-highlights li {
     opacity: 0;
     transform: translate3d(-8px, 0, 0);
-    transition: opacity 0.22s ease, transform 0.28s ease-in-out;
+    filter: blur(4px);
+    transition: opacity 0.22s ease, transform 0.28s ease-in-out, filter 0.28s ease-in-out;
   }
   .project-card[data-active="true"] .card-highlights li {
     opacity: 1;
     transform: none;
+    filter: none;
     transition-delay: calc(50ms + var(--i, 0) * 45ms);
   }
 
@@ -610,7 +620,8 @@ body {
     pointer-events: none;
     opacity: 0;
     transform: translate3d(0, calc(100% + 16px), 0);
-    transition: transform 0.34s ease-in-out, opacity 0.25s ease;
+    filter: blur(6px);
+    transition: transform 0.34s ease-in-out, opacity 0.25s ease, filter 0.34s ease-in-out;
   }
   @media (min-width: 640px) {
     .quick-look {
@@ -628,6 +639,7 @@ body {
   .project-card[data-active="true"] .quick-look {
     opacity: 1;
     transform: none;
+    filter: none;
   }
   .ql-progress {
     display: flex;
@@ -707,11 +719,13 @@ body {
     gap: 6px;
     opacity: 0;
     transform: translate3d(0, 6px, 0);
-    transition: opacity 0.19s ease, transform 0.25s ease-in-out;
+    filter: blur(3px);
+    transition: opacity 0.19s ease, transform 0.25s ease-in-out, filter 0.25s ease-in-out;
   }
   .project-card[data-active="true"] .ql-highlights li {
     opacity: 1;
     transform: none;
+    filter: none;
     transition-delay: calc(90ms + var(--i, 0) * 45ms);
   }
   .ql-foot {
@@ -783,15 +797,23 @@ body {
       opacity: 0.9;
     }
   }
-  .app-stage {
-    position: relative;
-    height: 100%;
-    overflow: hidden;
+  .app-stage,
+  .morph-stage {
     border-radius: 16px;
     background:
       radial-gradient(70% 90% at 50% 100%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
       var(--color-surface-2);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  }
+  .app-stage {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+  }
+  .app-stage::after,
+  .morph-shade {
+    background: linear-gradient(to top, var(--color-surface-2), transparent);
+    pointer-events: none;
   }
   .app-stage::after {
     content: "";
@@ -799,8 +821,6 @@ body {
     inset: auto 0 0 0;
     height: 28%;
     z-index: 4;
-    background: linear-gradient(to top, var(--color-surface-2), transparent);
-    pointer-events: none;
   }
   .app-stage .phone-fan {
     position: absolute;
@@ -973,12 +993,14 @@ body {
     border: 1px dashed rgb(255 255 255 / 0.08);
     transform: translate(-50%, -50%) scale(0.55);
     opacity: 0;
+    filter: blur(4px);
     pointer-events: none;
-    transition: opacity 310ms ease, transform 440ms ease-in-out;
+    transition: opacity 310ms ease, transform 440ms ease-in-out, filter 440ms ease-in-out;
   }
   .skills[data-open="true"] .skills-orbit-ring {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
+    filter: none;
   }
   .skills-toggle {
     position: absolute;
@@ -1082,9 +1104,10 @@ body {
     white-space: nowrap;
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.6);
-    transition: transform 405ms ease-in-out, opacity 250ms ease;
+    filter: blur(4px);
+    transition: transform 405ms ease-in-out, opacity 250ms ease, filter 405ms ease-in-out;
     transition-delay: var(--d-out, 0ms);
-    will-change: transform, opacity;
+    will-change: transform, opacity, filter;
   }
   .skill-chip img {
     width: 10px;
@@ -1093,6 +1116,7 @@ body {
   .skills[data-open="true"] .skill-chip {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
+    filter: none;
     transition-delay: var(--d, 0ms);
   }
 
@@ -1173,6 +1197,7 @@ body {
   from {
     opacity: 0;
     transform: translate3d(0, 10px, 0);
+    filter: blur(4px);
   }
 }
 
@@ -1180,6 +1205,7 @@ body {
   from {
     opacity: 0;
     transform: translate3d(0, -4px, 0);
+    filter: blur(3px);
   }
 }
 
@@ -1345,19 +1371,22 @@ html[data-intro="out"] .intro-inner {
 
 
 @keyframes mask-up {
-  from { transform: translate3d(0, 110%, 0); }
+  from { transform: translate3d(0, 110%, 0); filter: blur(0em); }
+  50% { filter: blur(0.09em); }
+  to { filter: blur(0em); }
 }
 @keyframes intro-mark-in {
-  from { opacity: 0; transform: scale(0.6); }
+  from { opacity: 0; transform: scale(0.6); filter: blur(8px); }
 }
 @keyframes intro-fade {
-  from { opacity: 0; }
+  from { opacity: 0; filter: blur(4px); }
 }
 @keyframes intro-inner-out {
-  to { opacity: 0; transform: translate3d(0, -24px, 0); }
+  to { opacity: 0; transform: translate3d(0, -24px, 0); filter: blur(8px); }
 }
 @keyframes intro-out {
-  to { transform: translate3d(0, -100%, 0); visibility: hidden; }
+  50% { filter: blur(8px); }
+  to { transform: translate3d(0, -100%, 0); filter: blur(0px); visibility: hidden; }
 }
 @keyframes ql-fill {
   to { transform: scaleX(1); }
@@ -1385,7 +1414,7 @@ html[data-intro="out"] .intro-inner {
   .skills-toggle { cursor: default; }
   .skills .hover-ring { opacity: 1; }
   .skill-position { transform: translateX(var(--orbit-radius)); transition: none; }
-  .skill-chip { opacity: 1; transform: translate(-50%, -50%) scale(1); transition: none; }
+  .skill-chip { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: none; transition: none; }
   .card-frame-inner,
   .browser-shot,
   .tech-chip,
@@ -1409,7 +1438,12 @@ html[data-intro="out"] .intro-inner {
   .card-highlights li,
   .gallery-shot {
     transform: none !important;
+    filter: none !important;
     transition-property: opacity;
+  }
+  .browser-shot,
+  .skills-orbit-ring {
+    filter: none !important;
   }
   .gallery-arrow {
     opacity: 1;

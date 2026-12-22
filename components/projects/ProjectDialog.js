@@ -18,7 +18,14 @@ function slugFromUrl() {
 
 export default function ProjectDialogProvider({ children }) {
   const [state, setState] = useState({ slug: null, shot: 0, returned: null });
+  const [exiting, setExiting] = useState([]);
+  const slugRef = useRef(null);
+  slugRef.current = state.slug;
   const pushedEntry = useRef(false);
+  const pendingUrl = useRef(null);
+  const markExiting = useCallback((slug) => {
+    if (slug) setExiting((list) => (list.includes(slug) ? list : [...list, slug]));
+  }, []);
   const returnFocus = useRef(null);
   const originEl = useRef(null);
   const liveShot = useRef(0);
@@ -26,7 +33,11 @@ export default function ProjectDialogProvider({ children }) {
   useEffect(() => {
     const sync = () => {
       const slug = slugFromUrl();
-      if (!slug) pushedEntry.current = false;
+      if (!slug) {
+        pushedEntry.current = false;
+        pendingUrl.current = null;
+        markExiting(slugRef.current);
+      }
       setState((prev) => {
         if (slug === prev.slug) return prev;
         if (slug) {
@@ -49,22 +60,39 @@ export default function ProjectDialogProvider({ children }) {
     setState({ slug, shot, returned: null });
     const url = new URL(window.location.href);
     url.searchParams.set(PARAM, slug);
+    const pending = pendingUrl.current;
+    pendingUrl.current = null;
+    if (pending) {
+      window.history.replaceState(null, "", url);
+      pushedEntry.current = pending === "back";
+      return;
+    }
     window.history.pushState(null, "", url);
     pushedEntry.current = true;
   }, []);
 
   const close = useCallback(() => {
-    if (pushedEntry.current) {
-      pushedEntry.current = false;
-      window.history.back();
-      return;
-    }
+    markExiting(slugRef.current);
     setState((prev) =>
       prev.slug ? { ...prev, slug: null, returned: { slug: prev.slug, shot: liveShot.current } } : prev
     );
-    const url = new URL(window.location.href);
-    url.searchParams.delete(PARAM);
-    window.history.replaceState(null, "", url);
+    if (slugFromUrl()) pendingUrl.current = pushedEntry.current ? "back" : "strip";
+    pushedEntry.current = false;
+  }, []);
+
+  const settle = useCallback(() => {
+    setExiting([]);
+    const pending = pendingUrl.current;
+    pendingUrl.current = null;
+    if (pending === "back") {
+      window.history.back();
+      return;
+    }
+    if (pending === "strip") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete(PARAM);
+      window.history.replaceState(null, "", url);
+    }
   }, []);
 
   const restoreFocus = useCallback(() => {
@@ -78,8 +106,8 @@ export default function ProjectDialogProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ open, close, selected: state.slug, returned: state.returned }),
-    [open, close, state.slug, state.returned]
+    () => ({ open, close, selected: state.slug, exiting, returned: state.returned }),
+    [open, close, state.slug, exiting, state.returned]
   );
 
   const project = state.slug ? PROJECTS_BY_SLUG[state.slug] : null;
@@ -87,7 +115,7 @@ export default function ProjectDialogProvider({ children }) {
   return (
     <ProjectDialogContext.Provider value={value}>
       {children}
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={settle}>
         {project && (
           <ProjectModal
             key={project.slug}

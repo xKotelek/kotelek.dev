@@ -39,9 +39,9 @@ export default function CopyEmail({ email }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={copied ? "done" : "copy"}
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.6 }}
+            initial={{ opacity: 0, scale: 0.6, filter: "blur(3px)" }}
+            animate={{ opacity: 1, scale: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
+            exit={{ opacity: 0, scale: 0.6, filter: ["blur(0px)", "blur(3px)"] }}
             transition={{ duration: 0.11, ease: EASE }}
             className={copied ? "text-success" : ""}
           >
