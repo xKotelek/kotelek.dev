@@ -6,7 +6,30 @@ import Magnetic from "@/components/motion/Magnetic";
 import Parallax from "@/components/motion/Parallax";
 import { SOCIALS } from "@/lib/site";
 
-export default function Hero() {
+const COPY = {
+  en: {
+    status: "Open to new projects",
+    role: "Frontend & Backend Developer",
+    lead: "I build websites for businesses, web applications, online stores and Stripe payments with Next.js and React, from the interface to the API, database and checkout.",
+    projects: "View projects",
+    contact: "Get in touch",
+    contactHref: "/contact",
+    socials: "Social links",
+  },
+  pl: {
+    status: "Przyjmuję nowe projekty",
+    role: "Programista frontend i backend",
+    lead: "Jako programista freelancer tworzę w Next.js i React strony internetowe dla firm, aplikacje webowe, sklepy internetowe i płatności Stripe, od interfejsu po API i bazę danych.",
+    projects: "Zobacz projekty",
+    contact: "Napisz do mnie",
+    contactHref: "/pl/kontakt",
+    socials: "Moje profile",
+  },
+};
+
+export default function Hero({ lang = "en" }) {
+  const t = COPY[lang];
+
   return (
     <section className="relative isolate overflow-hidden pb-14 pt-24 sm:pb-24 sm:pt-40 lg:pt-44">
       <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0 -z-10" />
@@ -14,9 +37,9 @@ export default function Hero() {
 
       <div className="page-container grid items-center gap-2 sm:gap-14 lg:grid-cols-[1.1fr_1fr] lg:gap-8">
         <Parallax distance={70} fade className="flex flex-col items-start">
-          <Link href="/contact" className="status-pill enter group" style={{ "--d": "50ms" }}>
+          <Link href={t.contactHref} className="status-pill enter group" style={{ "--d": "50ms" }}>
             <span className="status-dot" aria-hidden="true" />
-            Open to new projects
+            {t.status}
             <ArrowRight className="btn-arrow size-3.5" aria-hidden="true" />
           </Link>
 
@@ -26,36 +49,36 @@ export default function Hero() {
                 <span className="text-accent-gradient">x</span>Kotelek
               </span>
             </span>
+            <span className="sr-only">, </span>
             <span className="line-mask mt-2">
               <span
                 className="text-[clamp(1.5rem,3.4vw,2.5rem)] font-medium leading-tight tracking-[-0.035em] text-muted"
                 style={{ "--d": "160ms" }}
               >
-                Frontend &amp; Backend Developer
+                {t.role}
               </span>
             </span>
           </h1>
 
           <p className="text-lead enter mt-6 max-w-[34rem]" style={{ "--d": "225ms" }}>
-            I design and build web products end to end: interfaces that feel fast and considered,
-            and the APIs, databases and payments that keep them running.
+            {t.lead}
           </p>
 
           <div className="enter mt-9 flex flex-wrap items-center gap-3" style={{ "--d": "290ms" }}>
             <Magnetic>
               <Link href="/projects" className="btn btn-primary btn-lg">
-                View projects
+                {t.projects}
                 <ArrowRight className="btn-arrow size-4" aria-hidden="true" />
               </Link>
             </Magnetic>
             <Magnetic>
-              <Link href="/contact" className="btn btn-secondary btn-lg">
-                Get in touch
+              <Link href={t.contactHref} className="btn btn-secondary btn-lg">
+                {t.contact}
               </Link>
             </Magnetic>
           </div>
 
-          <ul className="enter mt-10 flex items-center gap-2" style={{ "--d": "350ms" }} aria-label="Social links">
+          <ul className="enter mt-10 flex items-center gap-2" style={{ "--d": "350ms" }} aria-label={t.socials}>
             {SOCIALS.map((social) => (
               <li key={social.label}>
                 <a
@@ -74,7 +97,7 @@ export default function Hero() {
 
         <Parallax distance={30} className="order-first flex justify-center lg:order-none lg:justify-end">
           <div className="enter" style={{ "--d": "190ms" }}>
-            <SkillsOrbit />
+            <SkillsOrbit lang={lang} />
           </div>
         </Parallax>
       </div>

@@ -41,15 +41,13 @@ export default function MaskText({
       variants={{ hidden: {}, show: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
       {...rest}
     >
-      <span className="sr-only">{text}</span>
       {words.map((word, i) => (
-        <span key={`${word}-${i}`} aria-hidden="true">
+        <span key={`${word}-${i}`}>
           <span className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em] align-top">
             <motion.span variants={word} className={`inline-block ${wordClassName}`}>
               {word}
             </motion.span>
-          </span>
-          {i < words.length - 1 && " "}
+          </span>{" "}
         </span>
       ))}
     </Tag>

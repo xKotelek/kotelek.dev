@@ -41,19 +41,21 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   const project = PROJECTS_BY_SLUG[slug];
   const { open, selected, exiting, returned } = useProjectDialog();
   const cardRef = useRef(null);
-  const buttonRef = useRef(null);
+  const linkRef = useRef(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [centered, setCentered] = useState(false);
   const [shot, setShot] = useState(0);
+  const [primed, setPrimed] = useState(false);
   const touch = useMediaQuery("(hover: none)");
   const reduced = useReducedMotion();
   const v = VARIANTS[variant];
   const isOpen = selected === slug || exiting.includes(slug);
   const active = !isOpen && (hovered || focused || (touch && centered));
   const isApp = project.platform === "mobile";
+  const phones = isApp ? project.shots : project.phones;
   const shots = project.shots;
-  const count = isApp ? 1 : Math.min(shots.length, PREVIEW_SHOTS);
+  const count = phones ? 1 : Math.min(shots.length, PREVIEW_SHOTS);
   const playing = active && count > 1 && !reduced;
 
   useEffect(() => {
@@ -63,8 +65,12 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   }, [playing, count]);
 
   useEffect(() => {
-    if (returned?.slug === slug && !isApp) setShot(Math.min(returned.shot, shots.length - 1));
-  }, [returned, slug, isApp, shots.length]);
+    if (active) setPrimed(true);
+  }, [active]);
+
+  useEffect(() => {
+    if (returned?.slug === slug && !phones) setShot(Math.min(returned.shot, shots.length - 1));
+  }, [returned, slug, phones, shots.length]);
 
   useEffect(() => {
     if (active || isOpen) return;
@@ -101,7 +107,7 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   };
 
   const warmUp = () =>
-    warmImages([project.icon, ...(isApp ? shots.slice(0, 3).map((s) => s.src) : [shots[shot]?.src])]);
+    warmImages([project.icon, ...(phones ? phones.slice(0, 3).map((s) => s.src) : [shots[shot]?.src])]);
 
   const name = project.shortName && variant === "compact" ? project.shortName : project.name;
   const progress = (
@@ -193,19 +199,20 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
       )}
 
       <div data-morph="frame" className={`pointer-events-none absolute ${v.frame}`}>
-        {isApp ? (
+        {phones ? (
           <div className="app-stage">
-            <PhoneFan shots={project.shots} decorative priority={priority} />
+            <PhoneFan shots={phones} decorative="rest" priority={priority} />
           </div>
         ) : (
           <div className="card-frame-inner h-full">
             <BrowserFrame
               shots={shots}
               index={shot}
+              load={primed ? count : 1}
               domain={project.domain}
               sizes={v.sizes}
               priority={priority}
-              decorative
+              instant={isOpen}
               fill
             />
           </div>
@@ -252,13 +259,17 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
         </div>
       )}
 
-      <button
-        ref={buttonRef}
-        type="button"
+      <a
+        ref={linkRef}
+        href={`/projects/${slug}`}
         aria-haspopup="dialog"
         aria-label={`${project.name}: view project details`}
         data-cursor="soft"
-        onClick={() => open(slug, shot, buttonRef.current)}
+        onClick={(e) => {
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          open(slug, shot, linkRef.current);
+        }}
         onPointerEnter={warmUp}
         onPointerDown={warmUp}
         onFocus={(e) => {
@@ -267,7 +278,9 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
         }}
         onBlur={() => setFocused(false)}
         className="absolute inset-0 z-20 rounded-[24px]"
-      />
+      >
+        <span className="sr-only">{project.name}</span>
+      </a>
     </article>
   );
 }

@@ -89,7 +89,7 @@ export async function POST(req) {
       return json({ error: "Invalid request." }, 400);
     }
 
-    const { name, email, subject, message, company, t } = data || {};
+    const { name, email, subject, message, company, t, lang } = data || {};
 
     if (company) return json({ ok: true });
 
@@ -146,7 +146,7 @@ export async function POST(req) {
       text: owner.text,
     });
 
-    const confirmation = confirmationEmail({ name: cleanName });
+    const confirmation = confirmationEmail({ name: cleanName, lang: lang === "pl" ? "pl" : "en" });
     try {
       await send({
         from: `"xKotelek" <${address}>`,

@@ -3,10 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useShotSwap, shotStyle } from "@/components/projects/BrowserFrame";
 import { INDICATOR_TRANSITION } from "@/lib/motion";
 
-export default function Gallery({ slug, shots, index, onChange, domain, sizes }) {
+export default function Gallery({ slug, shots, index, onChange, domain, sizes, fadeIn = "2" }) {
   const count = shots.length;
+  const { stack, shown, refFor, reduced } = useShotSwap(index);
+  const [initial] = useState(index);
   const thumbsRef = useRef(null);
   const firstRun = useRef(true);
   const swipe = useRef(null);
@@ -79,18 +82,21 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes })
           onTouchEnd={onTouchEnd}
         >
           {shots.map((shot, i) =>
-            mounted.has(i) ? (
+            mounted.has(i) || stack.includes(i) ? (
               <Image
                 key={shot.src}
+                ref={refFor(i)}
                 src={shot.src}
                 alt={shot.alt}
                 fill
                 unoptimized
                 sizes={sizes}
-                priority={i === index}
+                priority={i === initial}
+                loading={i === initial ? undefined : "eager"}
                 draggable={false}
-                aria-hidden={i !== index || undefined}
-                className={`gallery-shot object-cover object-top ${i === index ? "is-active" : ""}`}
+                aria-hidden={i !== shown || undefined}
+                style={shotStyle(i, stack, reduced, false)}
+                className={`gallery-shot object-cover object-top ${i === shown ? "is-active" : ""}`}
               />
             ) : null
           )}
@@ -122,7 +128,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes })
         <motion.div
           ref={thumbsRef}
           layoutScroll
-          data-morph-in="2"
+          data-morph-in={fadeIn ?? undefined}
           className="thumb-strip -mx-1.5 mt-3 flex gap-3 overflow-x-auto p-1.5"
           role="group"
           aria-label="Screenshots"
@@ -148,7 +154,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes })
                   />
                 )}
                 <span
-                  className={`absolute inset-0 overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] transition-opacity duration-190 ease-in-out ${
+                  className={`absolute inset-0 overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] transition-opacity duration-300 ease-in-out ${
                     active ? "opacity-100" : "opacity-50 group-hover/thumb:opacity-90"
                   }`}
                 >

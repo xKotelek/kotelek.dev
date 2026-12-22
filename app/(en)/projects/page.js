@@ -1,6 +1,7 @@
 import Reveal from "@/components/Reveal";
 import SectionHeader from "@/components/SectionHeader";
 import ContactCTA from "@/components/ContactCTA";
+import JsonLd from "@/components/JsonLd";
 import TechChip from "@/components/TechChip";
 import CountUp from "@/components/motion/CountUp";
 import DrawLine from "@/components/motion/DrawLine";
@@ -9,12 +10,13 @@ import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import ProjectDialogProvider from "@/components/projects/ProjectDialog";
 import ProjectCard from "@/components/projects/ProjectCard";
 import { APP_COUNT, CLIENT_COUNT, PRODUCT_COUNT, PROJECTS } from "@/lib/projects";
+import { PERSON_ID, WEBSITE_ID, abs } from "@/lib/seo";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata = pageMetadata({
-  title: "Projects",
+  title: "Projects and case studies",
   description:
-    "Products built by xKotelek, including quickshop, quickpay and mbio, plus client websites and mobile apps such as SolidLayer, Kampery J&J and the Kakobuy and Oopbuy apps.",
+    "Web products, client websites and mobile apps by xKotelek: quickshop, quickpay, mbio, SolidLayer, Kampery J&J and the Kakobuy and Oopbuy apps.",
   path: "/projects",
 });
 
@@ -25,9 +27,32 @@ const COUNTERS = [
   { value: APP_COUNT, label: "mobile apps" },
 ];
 
+const COLLECTION_LD = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "@id": `${abs("/projects")}#webpage`,
+  url: abs("/projects"),
+  name: "Projects",
+  description: metadata.description,
+  inLanguage: "en-US",
+  isPartOf: { "@id": WEBSITE_ID },
+  author: { "@id": PERSON_ID },
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: PROJECTS.length,
+    itemListElement: PROJECTS.map((p, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: p.name,
+      url: abs(`/projects/${p.slug}`),
+    })),
+  },
+};
+
 export default function ProjectsPage() {
   return (
     <>
+      <JsonLd data={COLLECTION_LD} />
       <section className="relative isolate overflow-hidden pb-12 pt-32 sm:pb-16 sm:pt-44">
         <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0 -z-10" />
         <div aria-hidden="true" className="bg-glow-top pointer-events-none absolute inset-x-0 top-0 -z-10 h-[600px]" />
@@ -110,8 +135,9 @@ export default function ProjectsPage() {
                     className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.03em]"
                   />
                   <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                    Three finds catalogs for shopping agents, running on one shared platform with a
-                    product catalog, link converter and parcel tracking.
+                    Three finds catalogs for shopping agents on one shared platform, each leaning on a
+                    different part of it: instant search and guides, product pages with QC photos, and
+                    shopping tools like the link converter and cart.
                   </p>
                   <div className="mt-5 flex flex-wrap gap-1.5">
                     <TechChip id="nextjs" size="sm" />

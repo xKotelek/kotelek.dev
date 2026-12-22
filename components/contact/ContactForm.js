@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
 import { EASE, EASE_IN_OUT } from "@/lib/motion";
@@ -8,18 +9,104 @@ const LIMITS = { name: 100, email: 254, subject: 150, messageMin: 10, messageMax
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMPTY_FORM = { name: "", email: "", subject: "", message: "", company: "" };
 
-function validate(form) {
+const plLeft = (n) => {
+  if (n === 1) return "Został 1 znak";
+  const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+  return few ? `Zostały ${n} znaki` : `Zostało ${n} znaków`;
+};
+
+const COPY = {
+  en: {
+    form: "Contact form",
+    labels: { name: "Name", email: "Email", subject: "Subject", message: "Message" },
+    placeholders: {
+      name: "Your name",
+      email: "you@example.com",
+      subject: "What is it about?",
+      message: "Tell me about your project, idea or offer…",
+    },
+    errors: {
+      name: "Please enter your name.",
+      emailEmpty: "Please enter your email address.",
+      emailInvalid: "Please enter a valid email address.",
+      subject: "Please add a subject.",
+      messageEmpty: "Please write a message.",
+      messageShort: `Message must be at least ${LIMITS.messageMin} characters.`,
+    },
+    left: (n) => `${n} characters left`,
+    note: "I'll reply to the email address you provide.",
+    privacy: "Privacy policy",
+    privacyHref: "/privacy",
+    send: "Send message",
+    sending: "Sending…",
+    failed: "Something went wrong. Please try again.",
+    network: "Network error. Please try again.",
+    sentTitle: "Message sent",
+    sentBody: (name) =>
+      `Thanks${name ? `, ${name}` : ""}. Your message landed in my inbox. A confirmation is on its way to your email, and I'll reply there soon.`,
+    again: "Send another message",
+  },
+  pl: {
+    form: "Formularz kontaktowy",
+    labels: { name: "Imię", email: "E-mail", subject: "Temat", message: "Wiadomość" },
+    placeholders: {
+      name: "Twoje imię",
+      email: "ty@example.com",
+      subject: "Czego dotyczy wiadomość?",
+      message: "Opisz swój projekt, pomysł lub ofertę…",
+    },
+    errors: {
+      name: "Podaj swoje imię.",
+      emailEmpty: "Podaj adres e-mail.",
+      emailInvalid: "Podaj poprawny adres e-mail.",
+      subject: "Dodaj temat wiadomości.",
+      messageEmpty: "Napisz wiadomość.",
+      messageShort: `Wiadomość musi mieć co najmniej ${LIMITS.messageMin} znaków.`,
+    },
+    left: plLeft,
+    note: "Odpowiem na adres e-mail podany w formularzu.",
+    privacy: "Polityka prywatności",
+    privacyHref: "/pl/prywatnosc",
+    send: "Wyślij wiadomość",
+    sending: "Wysyłanie…",
+    failed: "Coś poszło nie tak. Spróbuj ponownie.",
+    network: "Błąd połączenia. Spróbuj ponownie.",
+    server: {
+      "Too many messages. Please try again later.": "Wysłano zbyt wiele wiadomości. Spróbuj ponownie później.",
+      "Invalid request.": "Nieprawidłowe zapytanie. Odśwież stronę i spróbuj ponownie.",
+      "Submission rejected. Please try again.": "Wiadomość została odrzucona. Spróbuj ponownie za chwilę.",
+      "Please enter a valid name.": "Podaj poprawne imię.",
+      "Please enter a valid email address.": "Podaj poprawny adres e-mail.",
+      "Please enter a valid subject.": "Podaj poprawny temat.",
+      "Message must be between 10 and 5000 characters.": "Wiadomość musi mieć od 10 do 5000 znaków.",
+      "The contact form is temporarily unavailable.":
+        "Formularz jest chwilowo niedostępny. Napisz bezpośrednio na mój adres e-mail.",
+      "Something went wrong. Please try again.": "Coś poszło nie tak. Spróbuj ponownie.",
+    },
+    sentTitle: "Wiadomość wysłana",
+    sentBody: (name) =>
+      `Dzięki${name ? `, ${name}` : ""}. Wiadomość trafiła do mojej skrzynki. Potwierdzenie jest już w drodze na twój e-mail, a odpowiem na ten sam adres.`,
+    again: "Wyślij kolejną wiadomość",
+  },
+};
+
+function validate(form, t) {
   const errors = {};
-  if (!form.name.trim()) errors.name = "Please enter your name.";
+  if (!form.name.trim()) errors.name = t.errors.name;
   const email = form.email.trim();
-  if (!email) errors.email = "Please enter your email address.";
-  else if (!EMAIL_RE.test(email)) errors.email = "Please enter a valid email address.";
-  if (!form.subject.trim()) errors.subject = "Please add a subject.";
+  if (!email) errors.email = t.errors.emailEmpty;
+  else if (!EMAIL_RE.test(email)) errors.email = t.errors.emailInvalid;
+  if (!form.subject.trim()) errors.subject = t.errors.subject;
   const message = form.message.trim();
-  if (!message) errors.message = "Please write a message.";
-  else if (message.length < LIMITS.messageMin)
-    errors.message = `Message must be at least ${LIMITS.messageMin} characters.`;
+  if (!message) errors.message = t.errors.messageEmpty;
+  else if (message.length < LIMITS.messageMin) errors.message = t.errors.messageShort;
   return errors;
+}
+
+function serverError(t, message) {
+  if (!message) return t.failed;
+  if (!t.server) return message;
+  return t.server[message] ?? t.failed;
 }
 
 function Field({ id, label, error, children, aside }) {
@@ -42,7 +129,8 @@ function Field({ id, label, error, children, aside }) {
   );
 }
 
-export default function ContactForm() {
+export default function ContactForm({ lang = "en" }) {
+  const t = COPY[lang] ?? COPY.en;
   const [form, setForm] = useState(EMPTY_FORM);
   const [touched, setTouched] = useState({});
   const [attempted, setAttempted] = useState(false);
@@ -53,7 +141,7 @@ export default function ContactForm() {
   const renderedAt = useRef(Date.now());
   const formRef = useRef(null);
 
-  const errors = validate(form);
+  const errors = validate(form, t);
   const visibleError = (name) => ((touched[name] || attempted) && errors[name]) || null;
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -77,7 +165,7 @@ export default function ContactForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, t: renderedAt.current }),
+        body: JSON.stringify({ ...form, t: renderedAt.current, lang }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -89,12 +177,12 @@ export default function ContactForm() {
         setAttempted(false);
       } else {
         setStatus("error");
-        setErrorMsg(data.error || "Something went wrong. Please try again.");
+        setErrorMsg(serverError(t, data.error));
         setErrorKey((k) => k + 1);
       }
     } catch {
       setStatus("error");
-      setErrorMsg("Network error. Please try again.");
+      setErrorMsg(t.network);
       setErrorKey((k) => k + 1);
     }
   };
@@ -173,13 +261,10 @@ export default function ContactForm() {
                 />
               </svg>
             </div>
-            <h2 className="mt-8 text-[28px] font-semibold tracking-[-0.03em]">Message sent</h2>
-            <p className="mt-3 max-w-sm leading-relaxed text-muted">
-              Thanks{sentName ? `, ${sentName}` : ""}. Your message landed in my inbox. A confirmation is on
-              its way to your email, and I&apos;ll reply there soon.
-            </p>
+            <h2 className="mt-8 text-[28px] font-semibold tracking-[-0.03em]">{t.sentTitle}</h2>
+            <p className="mt-3 max-w-sm leading-relaxed text-muted">{t.sentBody(sentName)}</p>
             <button type="button" onClick={resetForm} className="btn btn-secondary mt-8">
-              Send another message
+              {t.again}
             </button>
           </motion.div>
         ) : (
@@ -193,7 +278,7 @@ export default function ContactForm() {
             exit={{ opacity: 0, y: -8, filter: ["blur(0px)", "blur(4px)"], transition: { duration: 0.12, ease: EASE } }}
             transition={{ duration: 0.31, ease: EASE }}
             className="flex flex-col gap-6"
-            aria-label="Contact form"
+            aria-label={t.form}
           >
             <input
               type="text"
@@ -207,39 +292,39 @@ export default function ContactForm() {
             />
 
             <div className="grid gap-6 sm:grid-cols-2">
-              <Field id="contact-name" label="Name" error={visibleError("name")}>
+              <Field id="contact-name" label={t.labels.name} error={visibleError("name")}>
                 <input
                   {...inputProps("name")}
                   type="text"
                   autoComplete="name"
-                  placeholder="Your name"
+                  placeholder={t.placeholders.name}
                   maxLength={LIMITS.name}
                 />
               </Field>
-              <Field id="contact-email" label="Email" error={visibleError("email")}>
+              <Field id="contact-email" label={t.labels.email} error={visibleError("email")}>
                 <input
                   {...inputProps("email")}
                   type="email"
                   autoComplete="email"
                   inputMode="email"
-                  placeholder="you@example.com"
+                  placeholder={t.placeholders.email}
                   maxLength={LIMITS.email}
                 />
               </Field>
             </div>
 
-            <Field id="contact-subject" label="Subject" error={visibleError("subject")}>
+            <Field id="contact-subject" label={t.labels.subject} error={visibleError("subject")}>
               <input
                 {...inputProps("subject")}
                 type="text"
-                placeholder="What is it about?"
+                placeholder={t.placeholders.subject}
                 maxLength={LIMITS.subject}
               />
             </Field>
 
             <Field
               id="contact-message"
-              label="Message"
+              label={t.labels.message}
               error={visibleError("message")}
               aside={
                 <span className={`font-mono text-xs tabular-nums transition-colors ${counterTone}`} aria-hidden="true">
@@ -250,7 +335,7 @@ export default function ContactForm() {
               <div className="relative">
                 <textarea
                   {...inputProps("message")}
-                  placeholder="Tell me about your project, idea or offer…"
+                  placeholder={t.placeholders.message}
                   minLength={LIMITS.messageMin}
                   maxLength={LIMITS.messageMax}
                   rows={7}
@@ -266,12 +351,17 @@ export default function ContactForm() {
                 </span>
               </div>
               <span className="sr-only" aria-live="polite">
-                {ratio > 0.9 ? `${LIMITS.messageMax - length} characters left` : ""}
+                {ratio > 0.9 ? t.left(Math.max(LIMITS.messageMax - length, 0)) : ""}
               </span>
             </Field>
 
             <div className="flex flex-col-reverse gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[13px] text-subtle">I&apos;ll reply to the email address you provide.</p>
+              <p className="text-[13px] text-subtle">
+                {t.note}{" "}
+                <Link href={t.privacyHref} className="link-underline text-muted transition-colors hover:text-fg">
+                  {t.privacy}
+                </Link>
+              </p>
               <button type="submit" disabled={sending} className="btn btn-primary btn-lg group min-w-[190px]">
                 <AnimatePresence mode="popLayout" initial={false}>
                   {sending ? (
@@ -284,7 +374,7 @@ export default function ContactForm() {
                       transition={{ duration: 0.12, ease: EASE }}
                     >
                       <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                      Sending…
+                      {t.sending}
                     </motion.span>
                   ) : (
                     <motion.span
@@ -295,7 +385,7 @@ export default function ContactForm() {
                       exit={{ opacity: 0, y: -8, filter: ["blur(0px)", "blur(3px)"] }}
                       transition={{ duration: 0.12, ease: EASE }}
                     >
-                      Send message
+                      {t.send}
                       <ArrowRight className="btn-arrow size-4" aria-hidden="true" />
                     </motion.span>
                   )}

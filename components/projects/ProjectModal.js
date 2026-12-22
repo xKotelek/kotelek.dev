@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { animate, usePresence } from "motion/react";
-import { ArrowUpRight, Check, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, X } from "lucide-react";
 import Gallery from "@/components/projects/Gallery";
 import PhoneFan from "@/components/projects/PhoneFan";
 import ProjectMark from "@/components/projects/ProjectMark";
@@ -11,11 +12,16 @@ import { applyMorph, canMorph, clearMorph, hideTargets, measureMorph, settleImag
 import { EASE, EASE_IN_OUT } from "@/lib/motion";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-const OPEN_S = 0.62;
-const CLOSE_S = 0.42;
+const OPEN_S = 0.36;
+const CLOSE_S = 0.3;
+
+function phonesOf(project) {
+  return project.platform === "mobile" ? project.shots : project.phones;
+}
 
 function ghostFor(project, shot) {
-  if (project.platform === "mobile") return { kind: "app", srcs: project.shots.slice(0, 3).map((s) => s.src) };
+  const phones = phonesOf(project);
+  if (phones) return { kind: "app", srcs: phones.slice(0, 3).map((s) => s.src) };
   return { kind: "web", src: project.shots[shot]?.src ?? project.shots[0].src };
 }
 
@@ -39,6 +45,7 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
   const running = useRef(null);
   const titleId = `project-title-${slug}`;
   const isApp = project.platform === "mobile";
+  const phones = phonesOf(project);
   const label = project.kind === "product" ? "Own product" : isApp ? "Client app" : "Client website";
   const extraLinks = isApp ? [] : project.links ?? [];
 
@@ -116,7 +123,7 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
     clones: clonesRef.current,
     backdrop: backdropRef.current,
     bg: bgRef.current,
-    isApp,
+    isApp: Boolean(phones),
   });
 
   const runMorph = (g, from, to, duration, ease, done) => {
@@ -144,13 +151,13 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
     progress.current = 1;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const panel = panelRef.current;
-    animate(backdropRef.current, { opacity: [0, 1] }, { duration: 0.42, ease: EASE_IN_OUT });
+    animate(backdropRef.current, { opacity: [0, 1] }, { duration: 0.3, ease: EASE_IN_OUT });
     animate(
       panel,
       reduced
         ? { opacity: [0, 1] }
-        : { opacity: [0, 1], y: [28, 0], scale: [0.98, 1], filter: ["blur(10px)", "blur(0px)"] },
-      { duration: 0.42, ease: EASE }
+        : { opacity: [0, 1], y: [28, 0], scale: [0.98, 1], filter: ["blur(4px)", "blur(0px)"] },
+      { duration: 0.3, ease: EASE }
     ).then(() => {
       panel.style.filter = "";
     });
@@ -208,15 +215,15 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
     const g = fromCard ? measureMorph(morphRefs("close")) : null;
     if (!g) {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      animate(backdropRef.current, { opacity: 0 }, { duration: 0.24, ease: EASE_IN_OUT });
+      animate(backdropRef.current, { opacity: 0 }, { duration: 0.2, ease: EASE_IN_OUT });
       animate(
         panelRef.current,
-        reduced ? { opacity: 0 } : { opacity: 0, y: 16, filter: ["blur(0px)", "blur(10px)"] },
-        { duration: 0.24, ease: EASE_IN_OUT }
+        reduced ? { opacity: 0 } : { opacity: 0, y: 16, filter: ["blur(0px)", "blur(4px)"] },
+        { duration: 0.2, ease: EASE_IN_OUT }
       ).then(() => safeToRemove());
       return;
     }
-    runMorph(g, from, 0, Math.max(0.2, CLOSE_S * from), EASE, (m) => {
+    runMorph(g, from, 0, Math.max(0.16, CLOSE_S * from), EASE, (m) => {
       if (rootRef.current) rootRef.current.style.visibility = "hidden";
       clearMorph(m);
       safeToRemove();
@@ -302,8 +309,8 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
               </p>
 
               <div className="mt-8 sm:mt-10">
-                {isApp ? (
-                  <PhoneFan shots={project.shots} layout="row" priority />
+                {phones ? (
+                  <PhoneFan shots={phones} layout="row" priority />
                 ) : (
                   <Gallery
                     slug={slug}
@@ -313,6 +320,19 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
                     domain={project.domain}
                     sizes="(min-width: 1120px) 1040px, 100vw"
                   />
+                )}
+                {phones && !isApp && (
+                  <div data-morph-in="2" className="mt-8 sm:mt-10">
+                    <Gallery
+                      slug={slug}
+                      shots={project.shots}
+                      index={shot}
+                      onChange={setShot}
+                      domain={project.domain}
+                      sizes="(min-width: 1120px) 1040px, 100vw"
+                      fadeIn={null}
+                    />
+                  </div>
                 )}
               </div>
 
@@ -377,32 +397,24 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
                       </dd>
                     </div>
                   </dl>
-                  {isApp ? (
-                    <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col">
-                      {project.links.map((link, i) => (
-                        <a
-                          key={link.href}
-                          href={link.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`btn ${i === 0 ? "btn-primary" : "btn-secondary"} w-full sm:w-auto lg:w-full`}
-                        >
-                          {link.label}
-                          <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
-                        </a>
-                      ))}
-                    </div>
-                  ) : (
-                    <a
-                      href={project.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-primary w-full sm:w-auto lg:w-full"
-                    >
-                      Open {visitLabel}
-                      <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
-                    </a>
-                  )}
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:flex-col">
+                    {(isApp ? project.links : [{ label: `Open ${visitLabel}`, href: project.url }]).map((link, i) => (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`btn ${i === 0 ? "btn-primary" : "btn-secondary"} w-full sm:w-auto lg:w-full`}
+                      >
+                        {link.label}
+                        <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
+                      </a>
+                    ))}
+                    <Link href={`/projects/${slug}`} className="btn btn-secondary w-full sm:w-auto lg:w-full">
+                      Full case study
+                      <ArrowRight className="btn-arrow size-4" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </aside>
               </div>
             </div>

@@ -1,9 +1,9 @@
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-const BLUR_GAIN = 0.17;
-const BLUR_MAX = 6;
-const FADE_BLUR = 6;
+const BLUR_GAIN = 0.06;
+const BLUR_MAX = 2.5;
+const FADE_BLUR = 2.5;
 
 const PHASES = {
   open: {

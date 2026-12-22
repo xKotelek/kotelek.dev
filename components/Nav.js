@@ -1,23 +1,42 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useScroll } from "motion/react";
-import { NAV_LINKS } from "@/lib/site";
+import { NAV } from "@/lib/site";
+import { counterpart } from "@/lib/i18n";
+import { useIntroReady } from "@/components/motion/useReveal";
 import { EASE_IN_OUT, INDICATOR_TRANSITION } from "@/lib/motion";
 
+const HOME = { en: "/", pl: "/pl" };
+
+const SWITCH = {
+  en: { code: "PL", lang: "pl", label: "PL, przejdź do polskiej wersji strony" },
+  pl: { code: "EN", lang: "en", label: "EN, switch to the English version" },
+};
+
+const COPY = {
+  en: { main: "Main", home: "xKotelek, home" },
+  pl: { main: "Główna nawigacja", home: "xKotelek, strona główna" },
+};
+
 function isActive(pathname, href) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  return href === "/" || href === "/pl" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export default function Nav() {
+export default function Nav({ lang = "en", memoji = "/memoji.png", warm = [] }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const ready = useIntroReady();
   const [scrolled, setScrolled] = useState(false);
   const [hovered, setHovered] = useState(null);
   const [hidden, setHidden] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const { scrollYProgress } = useScroll();
+  const copy = COPY[lang];
+  const other = SWITCH[lang];
+  const switchHref = counterpart(pathname) ?? HOME[other.lang];
 
   useEffect(() => {
     let last = window.scrollY;
@@ -35,6 +54,17 @@ export default function Nav() {
 
   useEffect(() => setHidden(false), [pathname]);
 
+  useEffect(() => {
+    if (!ready || navigator.connection?.saveData) return;
+    const run = () => warm.forEach((href) => router.prefetch(href));
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(run, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(run, 1200);
+    return () => clearTimeout(t);
+  }, [ready, warm, router]);
+
   return (
     <motion.header
       className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:pt-5"
@@ -44,36 +74,35 @@ export default function Nav() {
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocusWithin(false)}
     >
       <nav
-        aria-label="Main"
+        aria-label={copy.main}
         data-scrolled={scrolled}
-        className="site-nav enter pointer-events-auto relative flex items-center gap-1 overflow-hidden rounded-full p-1.5"
+        className="site-nav enter pointer-events-auto relative flex max-w-full items-center gap-1 overflow-hidden rounded-full p-1.5"
         style={{ "--d": "30ms" }}
       >
         <Link
-          href="/"
-          aria-label="xKotelek, home"
-          className="group flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 sm:pr-3"
+          href={HOME[lang]}
+          aria-label={copy.home}
+          className="group flex shrink-0 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-1 sm:pr-3"
         >
           <span className="relative grid size-8 place-items-center overflow-hidden rounded-full bg-surface-3 ring-1 ring-white/10 transition-transform duration-310 ease-in-out group-hover:scale-105">
-            <Image src="/memoji.png" alt="" width={64} height={64} className="size-8" priority />
+            <Image src={memoji} alt="" width={64} height={64} className="size-8" priority />
           </span>
-          <span className="hidden text-[14px] font-semibold tracking-tight min-[400px]:inline">
-            xKotelek
-          </span>
+          <span className="hidden text-[14px] font-semibold tracking-tight sm:inline">xKotelek</span>
         </Link>
 
-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-line-strong" />
+        <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-line-strong sm:mx-1" />
 
-        <ul className="flex items-center" onMouseLeave={() => setHovered(null)}>
-          {NAV_LINKS.map((link) => {
+        <ul className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3" onMouseLeave={() => setHovered(null)}>
+          {NAV[lang].map((link) => {
             const active = isActive(pathname, link.href);
+            const home = link.href === HOME[lang];
             return (
-              <li key={link.href}>
+              <li key={link.href} className={home ? "hidden sm:block" : undefined}>
                 <Link
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   onMouseEnter={() => setHovered(link.href)}
-                  className={`relative block rounded-full px-3.5 py-1.5 text-[14px] transition-colors duration-125 sm:px-4 ${
+                  className={`relative block whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13.5px] transition-colors duration-125 sm:px-3.5 sm:text-[14px] ${
                     active ? "text-fg" : "text-muted hover:text-fg"
                   }`}
                 >
@@ -100,6 +129,18 @@ export default function Nav() {
             );
           })}
         </ul>
+
+        <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-line-strong sm:mx-1" />
+
+        <a
+          href={switchHref}
+          hrefLang={other.lang}
+          lang={other.lang}
+          aria-label={other.label}
+          className="shrink-0 rounded-full px-2 py-1.5 font-mono text-[12px] tracking-[0.06em] text-subtle transition-colors duration-125 hover:bg-white/[0.05] hover:text-fg sm:px-2.5"
+        >
+          {other.code}
+        </a>
 
         <motion.span
           aria-hidden="true"

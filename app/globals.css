@@ -449,7 +449,7 @@ body {
     border-radius: 6px;
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--color-subtle);
+    color: var(--color-muted);
     background: rgb(255 255 255 / 0.04);
     max-width: 70%;
     overflow: hidden;
@@ -1273,7 +1273,7 @@ body {
 html[data-intro="play"] .enter,
 html[data-intro="play"] .line-mask > span,
 html[data-intro="play"] .page-enter {
-  animation-play-state: paused;
+  animation: none;
 }
 html[data-intro="out"] .enter,
 html[data-intro="out"] .line-mask > span {

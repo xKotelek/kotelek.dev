@@ -1,12 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 
-const HOVER_TEXT =
-  "HOVER ME • HOVER ME • HOVER ME • HOVER ME • HOVER ME • HOVER ME • HOVER ME • HOVER ME •";
-const TAP_TEXT =
-  "CLICK ME • CLICK ME • CLICK ME • CLICK ME • CLICK ME • CLICK ME • CLICK ME • CLICK ME •";
+const LABELS = {
+  en: {
+    hover: "HOVER ME • ".repeat(8).trim(),
+    tap: "CLICK ME • ".repeat(8).trim(),
+    skills: "MY SKILLS • ".repeat(9),
+  },
+  pl: {
+    hover: "NAJEDŹ TU • ".repeat(7).trim(),
+    tap: "KLIKNIJ TU • ".repeat(7).trim(),
+    skills: "UMIEJĘTNOŚCI • ".repeat(7),
+  },
+};
 
-export default function HoverMeSVG({ staticLabel = false }) {
+export default function HoverMeSVG({ staticLabel = false, lang = "en" }) {
+  const label = LABELS[lang] ?? LABELS.en;
   const [isTouch, setIsTouch] = useState(false);
 
   useEffect(() => {
@@ -41,7 +50,7 @@ export default function HoverMeSVG({ staticLabel = false }) {
         fontWeight="bold"
       >
         <textPath href="#circlePath" startOffset="0%">
-          {isTouch ? TAP_TEXT : HOVER_TEXT}
+          {isTouch ? label.tap : label.hover}
         </textPath>
       </text>
       <text
@@ -52,7 +61,7 @@ export default function HoverMeSVG({ staticLabel = false }) {
         fontWeight="bold"
       >
         <textPath href="#circlePath" startOffset="0%">
-          {"MY SKILLS • ".repeat(9)}
+          {label.skills}
         </textPath>
       </text>
     </svg>

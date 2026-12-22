@@ -4,7 +4,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, Copy } from "lucide-react";
 import { EASE } from "@/lib/motion";
 
-export default function CopyEmail({ email }) {
+const COPY = {
+  en: { copy: "Copy email address", copied: "Email address copied", announce: "Email address copied to clipboard" },
+  pl: { copy: "Skopiuj adres e-mail", copied: "Adres e-mail skopiowany", announce: "Adres e-mail skopiowany do schowka" },
+};
+
+export default function CopyEmail({ email, lang = "en" }) {
+  const t = COPY[lang] ?? COPY.en;
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -34,7 +40,7 @@ export default function CopyEmail({ email }) {
         type="button"
         onClick={copy}
         className="icon-btn size-9"
-        aria-label={copied ? "Email address copied" : "Copy email address"}
+        aria-label={copied ? t.copied : t.copy}
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
@@ -50,7 +56,7 @@ export default function CopyEmail({ email }) {
         </AnimatePresence>
       </button>
       <span className="sr-only" aria-live="polite">
-        {copied ? "Email address copied to clipboard" : ""}
+        {copied ? t.announce : ""}
       </span>
     </div>
   );

@@ -2,6 +2,8 @@
 import { useLayoutEffect, useRef } from "react";
 import Image from "next/image";
 
+const altFor = (shot, i, decorative) => (decorative === true || (decorative === "rest" && i > 0) ? "" : shot.alt);
+
 function PhoneRow({ items, sizes, decorative, priority }) {
   const rowRef = useRef(null);
   const ordered = items.length === 3 ? [items[1], items[0], items[2]] : items;
@@ -28,7 +30,7 @@ function PhoneRow({ items, sizes, decorative, priority }) {
           >
             <Image
               src={shot.src}
-              alt={decorative ? "" : shot.alt}
+              alt={altFor(shot, items.indexOf(shot), decorative)}
               fill
               unoptimized
               sizes={sizes ?? "(min-width: 640px) 290px, 62vw"}
@@ -55,7 +57,7 @@ export default function PhoneFan({ shots, layout = "fan", sizes, decorative = fa
         <div key={shot.src} data-src={shot.src} className={`phone-shot phone-fan-${i}`}>
           <Image
             src={shot.src}
-            alt={decorative ? "" : shot.alt}
+            alt={altFor(shot, i, decorative)}
             fill
             unoptimized
             sizes={sizes ?? "(min-width: 768px) 240px, 40vw"}

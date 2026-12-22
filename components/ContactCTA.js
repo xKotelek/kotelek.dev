@@ -6,7 +6,26 @@ import Magnetic from "@/components/motion/Magnetic";
 import MaskText from "@/components/motion/MaskText";
 import { SITE } from "@/lib/site";
 
-export default function ContactCTA() {
+const COPY = {
+  en: {
+    eyebrow: "Contact",
+    title: "Have a project in mind?",
+    lead: "Tell me what you're building, and I'll get back to you by email.",
+    cta: "Start a conversation",
+    href: "/contact",
+  },
+  pl: {
+    eyebrow: "Kontakt",
+    title: "Masz pomysł na projekt?",
+    lead: "Napisz, co chcesz zbudować, a odpowiem ci e-mailem.",
+    cta: "Napisz do mnie",
+    href: "/pl/kontakt",
+  },
+};
+
+export default function ContactCTA({ lang = "en" }) {
+  const t = COPY[lang] ?? COPY.en;
+
   return (
     <section className="page-container pb-24 pt-8 sm:pb-32">
       <Reveal className="panel relative isolate overflow-hidden px-6 py-16 text-center sm:px-12 sm:py-24">
@@ -20,22 +39,20 @@ export default function ContactCTA() {
         />
         <p className="eyebrow justify-center">
           <DrawLine delay={0.19} />
-          Contact
+          {t.eyebrow}
         </p>
         <MaskText
           as="h2"
-          text="Have a project in mind?"
+          text={t.title}
           delay={0.12}
           className="text-heading mx-auto mt-5 max-w-2xl pb-1"
           wordClassName="text-gradient"
         />
-        <p className="text-lead mx-auto mt-4 max-w-lg">
-          Tell me what you&apos;re building, and I&apos;ll get back to you by email.
-        </p>
+        <p className="text-lead mx-auto mt-4 max-w-lg">{t.lead}</p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
           <Magnetic>
-            <Link href="/contact" className="btn btn-primary btn-lg">
-              Start a conversation
+            <Link href={t.href} className="btn btn-primary btn-lg">
+              {t.cta}
               <ArrowRight className="btn-arrow size-4" aria-hidden="true" />
             </Link>
           </Magnetic>
