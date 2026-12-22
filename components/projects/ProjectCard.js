@@ -7,6 +7,7 @@ import { useProjectDialog } from "@/components/projects/ProjectDialog";
 import BrowserFrame from "@/components/projects/BrowserFrame";
 import PhoneFan from "@/components/projects/PhoneFan";
 import ProjectMark from "@/components/projects/ProjectMark";
+import { warmImages } from "@/components/projects/morph";
 import TechChip from "@/components/TechChip";
 import useMediaQuery from "@/components/useMediaQuery";
 
@@ -99,6 +100,9 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
     cardRef.current?.style.setProperty("--ry", "0deg");
   };
 
+  const warmUp = () =>
+    warmImages([project.icon, ...(isApp ? shots.slice(0, 3).map((s) => s.src) : [shots[shot]?.src])]);
+
   const name = project.shortName && variant === "compact" ? project.shortName : project.name;
   const progress = (
     <div className="ql-progress">
@@ -139,9 +143,9 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
 
       <div className={`relative z-10 flex flex-col ${v.content}`}>
         <div className="flex items-center gap-3">
-          <ProjectMark project={project} size={variant === "compact" ? 34 : 40} />
+          <ProjectMark project={project} size={variant === "compact" ? 34 : 40} data-morph="mark" />
           <div className="min-w-0">
-            <h3 className={`w-fit truncate font-semibold tracking-[-0.03em] ${titleSize}`}>{name}</h3>
+            <h3 data-morph="title" className={`w-fit truncate font-semibold tracking-[-0.03em] ${titleSize}`}>{name}</h3>
             {variant === "compact" && (
               <p className="card-fade truncate font-mono text-xs text-subtle">{project.domain}</p>
             )}
@@ -155,7 +159,7 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
         </div>
 
         {variant !== "compact" && (
-          <p className="card-fade mt-4 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
+          <p data-morph="text" className="card-fade mt-4 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
             {project.summary}
           </p>
         )}
@@ -188,7 +192,7 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
         </p>
       )}
 
-      <div className={`pointer-events-none absolute ${v.frame}`}>
+      <div data-morph="frame" className={`pointer-events-none absolute ${v.frame}`}>
         {isApp ? (
           <div className="app-stage">
             <PhoneFan shots={project.shots} decorative priority={priority} />
@@ -255,7 +259,12 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
         aria-label={`${project.name}: view project details`}
         data-cursor="soft"
         onClick={() => open(slug, shot, buttonRef.current)}
-        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setFocused(true)}
+        onPointerEnter={warmUp}
+        onPointerDown={warmUp}
+        onFocus={(e) => {
+          warmUp();
+          if (e.currentTarget.matches(":focus-visible")) setFocused(true);
+        }}
         onBlur={() => setFocused(false)}
         className="absolute inset-0 z-20 rounded-[24px]"
       />

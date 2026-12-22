@@ -60,7 +60,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes })
           <span className="browser-url" aria-hidden="true">
             {domain}
           </span>
-          <span className="w-[38px] text-right font-mono text-[11px] tabular-nums text-subtle" aria-live="polite">
+          <span className="gallery-count w-[38px] text-right font-mono text-[11px] tabular-nums text-subtle" aria-live="polite">
             {count > 1 && (
               <>
                 <span className="sr-only">Screenshot </span>
@@ -122,6 +122,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes })
         <motion.div
           ref={thumbsRef}
           layoutScroll
+          data-morph-in="2"
           className="thumb-strip -mx-1.5 mt-3 flex gap-3 overflow-x-auto p-1.5"
           role="group"
           aria-label="Screenshots"
