@@ -1,11 +1,13 @@
 import SiteShell from "@/components/SiteShell";
-import NotFound from "./(en)/not-found";
+import ByPathLocale from "@/app/_components/ByPathLocale";
+import NotFoundView from "@/app/_components/NotFoundView";
+import { NOT_FOUND_META } from "./[lang]/not-found";
 import { SITE } from "@/lib/site";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   metadataBase: new URL(SITE.url),
-  title: `Page not found · ${SITE.author}`,
-  description: "This page does not exist or has moved. Go back to the home page, browse the projects or get in touch.",
   openGraph: null,
   twitter: null,
   icons: { icon: "/favicon.ico", apple: "/icon.png" },
@@ -16,10 +18,17 @@ export const viewport = {
   colorScheme: "dark",
 };
 
-export default function GlobalNotFound() {
+function LocalizedNotFound({ lang }) {
+  const meta = NOT_FOUND_META[lang];
   return (
-    <SiteShell lang="en">
-      <NotFound withPolish />
+    <SiteShell lang={lang}>
+      <title>{`${meta.title} · ${SITE.author}`}</title>
+      <meta name="description" content={meta.description} />
+      <NotFoundView lang={lang} withPolish={lang === "en"} />
     </SiteShell>
   );
+}
+
+export default function GlobalNotFound() {
+  return <ByPathLocale en={<LocalizedNotFound lang="en" />} pl={<LocalizedNotFound lang="pl" />} />;
 }

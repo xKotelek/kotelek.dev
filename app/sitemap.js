@@ -1,23 +1,21 @@
-import { PAIRS, languageAlternates } from "@/lib/i18n";
+import { HOME, PAIRS, languageAlternates } from "@/lib/i18n";
+import { caseStudyPath, hasCaseStudy } from "@/lib/case-studies";
 import { PROJECTS } from "@/lib/projects";
-import { SERVICES } from "@/lib/services";
 import { abs } from "@/lib/seo";
 
-const BASE_PATHS = ["/", "/projects", "/contact", "/privacy"];
+const LOW_PRIORITY = new Set(["/privacy", "/pl/prywatnosc"]);
 
 function priorityOf(path) {
-  if (path === "/" || path === "/pl") return 1;
-  if (path === "/privacy" || path === "/pl/prywatnosc") return 0.3;
+  if (path === HOME.en || path === HOME.pl) return 1;
+  if (LOW_PRIORITY.has(path)) return 0.3;
   return 0.8;
 }
 
 export default function sitemap() {
   const lastModified = new Date();
   const paths = [
-    ...BASE_PATHS,
     ...PAIRS.flat(),
-    ...SERVICES.flatMap((s) => [s.en.path, s.pl.path]),
-    ...PROJECTS.map((p) => `/projects/${p.slug}`),
+    ...PROJECTS.filter((p) => hasCaseStudy(p.slug)).map((p) => caseStudyPath(p.slug)),
   ];
 
   return [...new Set(paths)].map((path) => {

@@ -7,6 +7,7 @@ export default function Reveal({
   as = "div",
   delay = 0,
   y = 18,
+  scale = 1,
   amount = 0.2,
   className,
   children,
@@ -15,15 +16,17 @@ export default function Reveal({
   const Component = motion[as];
   const [ref, shown] = useReveal({ amount, margin: "0px 0px -8% 0px" });
   const reduced = useReducedMotion();
+  const depth = !reduced && scale !== 1;
+  const hidden = depth ? { opacity: 0, y, scale } : { opacity: 0, y };
   const enter = reduced
     ? { opacity: 1, y: 0 }
-    : { opacity: 1, y: 0, filter: blurPulse(6), transitionEnd: { filter: "none" } };
+    : { opacity: 1, y: 0, ...(depth ? { scale: 1 } : null), filter: blurPulse(6), transitionEnd: { filter: "none" } };
   return (
     <Component
       ref={ref}
       className={className}
-      initial={{ opacity: 0, y }}
-      animate={shown ? enter : { opacity: 0, y }}
+      initial={hidden}
+      animate={shown ? enter : hidden}
       transition={{ duration: 0.5, ease: EASE_IN_OUT, delay, filter: { duration: 0.5, ease: BLUR_EASE, delay } }}
       {...rest}
     >

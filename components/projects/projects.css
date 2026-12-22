@@ -1,0 +1,276 @@
+.device {
+  --bezel: 3.2cqw;
+  --screen-r: 11.6cqw;
+  container-type: inline-size;
+  overflow: visible;
+  aspect-ratio: 1000 / 2090;
+  border-radius: 15% / 7.18%;
+  background: linear-gradient(155deg, #34343b 0%, #141417 22%, #0a0a0c 60%, #232328 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    inset 0 0 0 2px rgb(0 0 0 / 0.55),
+    inset 0 0 0 3px rgb(255 255 255 / 0.05),
+    0 30px 60px -20px rgb(0 0 0 / 0.8),
+    0 12px 24px -12px rgb(0 0 0 / 0.6);
+}
+.device[data-device="android"] {
+  --bezel: 2.2cqw;
+  --screen-r: 6.4cqw;
+  aspect-ratio: 1000 / 2114;
+  border-radius: 8.6% / 4.07%;
+  background: linear-gradient(180deg, #1b1c20 0%, #0c0c0e 18%, #0c0c0e 82%, #1b1c20 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.11),
+    inset 0 0 0 1.5px rgb(0 0 0 / 0.6),
+    0 30px 60px -20px rgb(0 0 0 / 0.8),
+    0 12px 24px -12px rgb(0 0 0 / 0.6);
+}
+.device::before,
+.device::after {
+  content: "";
+  position: absolute;
+  width: 0.8cqw;
+  pointer-events: none;
+  background: linear-gradient(90deg, #3b3b43, #1c1c21);
+}
+.device[data-device="ios"]::before {
+  left: -0.8cqw;
+  top: 22%;
+  height: 6.5%;
+  border-radius: 0.8cqw 0 0 0.8cqw;
+  box-shadow: 0 16cqw 0 #2a2a30;
+}
+.device[data-device="ios"]::after {
+  right: -0.8cqw;
+  top: 29%;
+  height: 10%;
+  border-radius: 0 0.8cqw 0.8cqw 0;
+  background: linear-gradient(270deg, #3b3b43, #1c1c21);
+}
+.device[data-device="android"]::before {
+  right: -0.7cqw;
+  top: 21%;
+  width: 0.7cqw;
+  height: 5%;
+  border-radius: 0 0.5cqw 0.5cqw 0;
+  background: #1f2025;
+}
+.device[data-device="android"]::after {
+  right: -0.7cqw;
+  top: 30%;
+  width: 0.7cqw;
+  height: 12%;
+  border-radius: 0 0.5cqw 0.5cqw 0;
+  background: #1f2025;
+}
+.device-screen {
+  position: absolute;
+  inset: var(--bezel);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--screen-r);
+  background: #0b0b0e;
+}
+.device-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-80%, 0, 0);
+  background: linear-gradient(105deg, transparent 36%, rgb(255 255 255 / 0.08) 48%, transparent 60%);
+}
+.device-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 0;
+  user-select: none;
+}
+.device-notch {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 5.3cqw;
+  width: 26cqw;
+  height: 7.4cqw;
+  border-radius: 999px;
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.device[data-device="android"] .device-notch {
+  top: 4.6cqw;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  background: radial-gradient(circle at 38% 36%, #3d4454 0 14%, #0b0d12 36%, #000 64%);
+  box-shadow: 0 0 0 0.9cqw rgb(0 0 0 / 0.35);
+}
+
+.phone-row .device {
+  margin-top: 0;
+  opacity: 1;
+  transition: transform 0.5s ease-in-out;
+}
+.phone-slot {
+  transition: opacity 0.3s ease;
+}
+@media (min-width: 640px) {
+  .phone-row[data-count="3"] .phone-slot:not([data-main]) {
+    margin-top: 7%;
+    opacity: 0.9;
+  }
+}
+.device-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-subtle);
+}
+.device-label-glyph,
+.store-glyph {
+  flex: none;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.device-label-glyph {
+  width: 13px;
+  height: 13px;
+}
+
+.store-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 18px 0 14px;
+  border-radius: 14px;
+  color: var(--color-fg);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.25s ease-in-out;
+}
+.store-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--accent, var(--color-accent)) 16%, rgb(255 255 255 / 0.04));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent, var(--color-accent)) 45%, rgb(255 255 255 / 0.1)),
+    0 10px 28px -12px color-mix(in oklab, var(--accent, var(--color-accent)) 70%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.store-btn:hover {
+  transform: translate3d(0, -2px, 0);
+}
+.store-btn:hover::before {
+  opacity: 1;
+}
+.store-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.98);
+}
+.store-btn:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 3px;
+}
+.store-glyph {
+  width: 20px;
+  height: 20px;
+}
+.store-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  text-align: left;
+}
+.store-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--color-muted);
+}
+.store-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.store-btn-sm {
+  height: 38px;
+  gap: 8px;
+  padding: 0 14px 0 11px;
+  border-radius: 12px;
+}
+.store-btn-sm .store-glyph {
+  width: 16px;
+  height: 16px;
+}
+.store-btn-sm .store-name {
+  font-size: 13.5px;
+}
+
+.thumb-strip button > span:last-child {
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.3s ease-in-out, transform 0.35s ease-in-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .phone-row .device:hover {
+    transform: translate3d(0, -1.4%, 0);
+  }
+  .project-card[data-active="true"] .device-screen::after,
+  .phone-row .device:hover .device-screen::after {
+    animation: device-sheen 1.5s ease-in-out both;
+  }
+  .thumb-strip button:not([aria-pressed="true"]):hover > span:last-child {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes device-sheen {
+  0% {
+    opacity: 0;
+    transform: translate3d(-80%, 0, 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(80%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-row .device,
+  .store-btn,
+  .store-btn::before,
+  .thumb-strip button > span:last-child {
+    transition-duration: 0.01ms !important;
+  }
+  .phone-row .device:hover,
+  .store-btn:hover,
+  .thumb-strip button:not([aria-pressed="true"]):hover > span:last-child {
+    transform: none;
+  }
+  .device-screen::after {
+    animation: none !important;
+  }
+}

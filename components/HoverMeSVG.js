@@ -1,22 +1,28 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const FILL = 0.9926;
+
+const ring = (word, times) => `${word} • `.repeat(times).trim();
 
 const LABELS = {
   en: {
-    hover: "HOVER ME • ".repeat(8).trim(),
-    tap: "CLICK ME • ".repeat(8).trim(),
-    skills: "MY SKILLS • ".repeat(9),
+    hover: ring("HOVER ME", 8),
+    tap: ring("CLICK ME", 8),
+    skills: ring("MY SKILLS", 8),
   },
   pl: {
-    hover: "NAJEDŹ TU • ".repeat(7).trim(),
-    tap: "KLIKNIJ TU • ".repeat(7).trim(),
-    skills: "UMIEJĘTNOŚCI • ".repeat(7),
+    hover: ring("NAJEDŹ TU", 8),
+    tap: ring("KLIKNIJ TU", 7),
+    skills: ring("UMIEJĘTNOŚCI", 6),
   },
 };
 
 export default function HoverMeSVG({ staticLabel = false, lang = "en" }) {
   const label = LABELS[lang] ?? LABELS.en;
   const [isTouch, setIsTouch] = useState(false);
+  const svgRef = useRef(null);
+  const actionSize = isTouch ? 16.9 : 15.6;
 
   useEffect(() => {
     const mq = window.matchMedia("(hover: none), (pointer: coarse)");
@@ -27,8 +33,32 @@ export default function HoverMeSVG({ staticLabel = false, lang = "en" }) {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    let cancelled = false;
+
+    const fit = () => {
+      if (cancelled) return;
+      const total = svg.querySelector("path").getTotalLength();
+      svg.querySelectorAll("text").forEach((text) => {
+        const base = Number(text.dataset.size);
+        text.setAttribute("font-size", String(base));
+        const length = text.getComputedTextLength();
+        if (length > 0) text.setAttribute("font-size", ((base * total * FILL) / length).toFixed(2));
+      });
+    };
+
+    fit();
+    document.fonts?.ready.then(fit);
+    return () => {
+      cancelled = true;
+    };
+  }, [isTouch, lang]);
+
   return (
     <svg
+      ref={svgRef}
       viewBox="0 0 300 300"
       className="hover-ring absolute w-full h-full animate-spin-slow"
       aria-hidden="true"
@@ -45,8 +75,9 @@ export default function HoverMeSVG({ staticLabel = false, lang = "en" }) {
       <text
         className="hover-ring-label"
         data-active={!staticLabel}
+        data-size={actionSize}
         fill="#a46bff"
-        fontSize={isTouch ? "16.9" : "15.6"}
+        fontSize={actionSize}
         fontWeight="bold"
       >
         <textPath href="#circlePath" startOffset="0%">
@@ -56,8 +87,9 @@ export default function HoverMeSVG({ staticLabel = false, lang = "en" }) {
       <text
         className="hover-ring-label"
         data-active={staticLabel}
+        data-size="15.6"
         fill="#a46bff"
-        fontSize={isTouch ? "16.9" : "15.6"}
+        fontSize="15.6"
         fontWeight="bold"
       >
         <textPath href="#circlePath" startOffset="0%">

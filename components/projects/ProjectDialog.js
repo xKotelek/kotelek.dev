@@ -16,7 +16,7 @@ function slugFromUrl() {
   return slug && PROJECTS_BY_SLUG[slug] ? slug : null;
 }
 
-export default function ProjectDialogProvider({ children }) {
+export default function ProjectDialogProvider({ children, lang = "en" }) {
   const [state, setState] = useState({ slug: null, shot: 0, returned: null });
   const [exiting, setExiting] = useState([]);
   const slugRef = useRef(null);
@@ -106,8 +106,8 @@ export default function ProjectDialogProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ open, close, selected: state.slug, exiting, returned: state.returned }),
-    [open, close, state.slug, exiting, state.returned]
+    () => ({ open, close, selected: state.slug, exiting, returned: state.returned, lang }),
+    [open, close, state.slug, exiting, state.returned, lang]
   );
 
   const project = state.slug ? PROJECTS_BY_SLUG[state.slug] : null;
@@ -120,6 +120,7 @@ export default function ProjectDialogProvider({ children }) {
           <ProjectModal
             key={project.slug}
             project={project}
+            lang={lang}
             initialShot={state.shot}
             originRef={originEl}
             onShotChange={trackShot}

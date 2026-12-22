@@ -38,6 +38,13 @@ function metrics(el) {
   return { fs, lh };
 }
 
+function scrollOf(el) {
+  const img = el?.querySelector(".device-img");
+  if (!img || !el.offsetWidth) return 0;
+  const t = getComputedStyle(img).transform;
+  return t && t !== "none" ? new DOMMatrixReadOnly(t).m42 / el.offsetWidth : 0;
+}
+
 function phonePose(el) {
   const r = el.getBoundingClientRect();
   const t = getComputedStyle(el).transform;
@@ -103,7 +110,10 @@ export function measureMorph({ card, panel, shell, layer, clones, backdrop, bg, 
       const t = to.find((e) => e.dataset.src === el.dataset.src);
       const ok = Boolean(f && t) && inView(box(t));
       el.style.display = ok ? "" : "none";
-      if (ok) pairs.push({ kind: "phone", el, a: phonePose(f), b: box(t), target: t });
+      if (ok) {
+        const img = el.querySelector(".device-img");
+        pairs.push({ kind: "phone", el, img, ra: scrollOf(f), rb: scrollOf(t), a: phonePose(f), b: box(t), target: t });
+      }
     }
   } else {
     const el = layer.querySelector("[data-ghost-web]");
@@ -284,6 +294,7 @@ export function applyMorph(g, t) {
       p.el.style.width = `${b.w}px`;
       p.el.style.height = `${b.h}px`;
       p.el.style.transform = `translate3d(${cx - b.w / 2}px, ${cy - b.h / 2}px, 0) rotate(${angle}deg) scale(${s})`;
+      if (p.img && (p.ra || p.rb)) p.img.style.transform = `translate3d(0, ${(lerp(p.ra, p.rb, t) * b.w).toFixed(2)}px, 0)`;
       smear(g, p.el, cx, cy, b.w * s, b.h * s, angle, now);
     }
   }
@@ -335,7 +346,10 @@ export function clearMorph(g, open = false) {
   g.shell.style.display = "none";
   g.layer.style.visibility = "hidden";
   for (const el of g.hidden) el.style.visibility = "";
-  for (const p of g.pairs) p.el.style.filter = "";
+  for (const p of g.pairs) {
+    p.el.style.filter = "";
+    if (p.img) p.img.style.transform = "";
+  }
   for (const f of [...g.flips, ...g.fades]) {
     f.el.style.transform = "";
     f.el.style.transformOrigin = "";

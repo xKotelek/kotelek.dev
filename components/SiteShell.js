@@ -10,7 +10,7 @@ import { geistSans, geistMono } from "@/lib/fonts";
 import { siteGraph } from "@/lib/seo";
 import { NAV } from "@/lib/site";
 import { SERVICES } from "@/lib/services";
-import { localeOf } from "@/lib/i18n";
+import { COUNTERPARTS, HOME, PROJECTS_INDEX, localeOf } from "@/lib/i18n";
 
 const COPY = {
   en: {
@@ -44,7 +44,15 @@ export default function SiteShell({ lang = "en", children }) {
             >
               {copy.skip}
             </a>
-            <Nav lang={lang} memoji={MEMOJI} warm={warm} />
+            <Nav
+              lang={lang}
+              memoji={MEMOJI}
+              links={NAV[lang]}
+              home={HOME}
+              projects={PROJECTS_INDEX}
+              counterparts={COUNTERPARTS}
+              warm={warm}
+            />
             <main id="main" className="flex-1">
               {children}
             </main>

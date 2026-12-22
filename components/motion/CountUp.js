@@ -4,9 +4,9 @@ import { animate, useInView, useReducedMotion } from "motion/react";
 import { EASE_IN_OUT } from "@/lib/motion";
 import { useIntroReady } from "@/components/motion/useReveal";
 
-export default function CountUp({ value, duration = 0.87, delay = 0, className = "" }) {
+export default function CountUp({ value, duration = 0.87, delay = 0, amount = 0.8, className = "" }) {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, amount: 0.8 });
+  const inView = useInView(ref, { once: true, amount });
   const reduced = useReducedMotion();
   const ready = useIntroReady();
 

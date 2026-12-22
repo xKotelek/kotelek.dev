@@ -2,12 +2,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { ArrowUpRight, Check } from "lucide-react";
-import { PROJECTS_BY_SLUG } from "@/lib/projects";
+import { projectFor } from "@/lib/projects";
+import { caseStudyPath } from "@/lib/paths";
 import { useProjectDialog } from "@/components/projects/ProjectDialog";
 import BrowserFrame from "@/components/projects/BrowserFrame";
 import PhoneFan from "@/components/projects/PhoneFan";
 import ProjectMark from "@/components/projects/ProjectMark";
+import StoreButtons from "@/components/projects/StoreButtons";
 import { warmImages } from "@/components/projects/morph";
+import { fanItems, projectUi } from "@/components/projects/ui";
 import TechChip from "@/components/TechChip";
 import useMediaQuery from "@/components/useMediaQuery";
 
@@ -35,11 +38,21 @@ const VARIANTS = {
     frame: "inset-x-3.5 bottom-3.5 top-[108px]",
     sizes: "(min-width: 1024px) 300px, (min-width: 640px) 34vw, 100vw",
   },
+  app: {
+    card: "h-[540px] sm:h-[510px] md:h-[550px] lg:h-[510px]",
+    content: "p-6 sm:p-8",
+    frame:
+      "inset-x-5 bottom-5 top-[300px] sm:inset-x-7 sm:bottom-7 sm:top-[262px] md:top-[306px] lg:top-[262px]",
+    sizes: "(min-width: 1024px) 700px, (min-width: 768px) 60vw, 100vw",
+  },
 };
 
-export default function ProjectCard({ slug, variant = "default", priority = false, className = "" }) {
-  const project = PROJECTS_BY_SLUG[slug];
-  const { open, selected, exiting, returned } = useProjectDialog();
+export default function ProjectCard({ slug, variant = "default", priority = false, className = "", lang }) {
+  const dialog = useProjectDialog();
+  const { open, selected, exiting, returned } = dialog;
+  const locale = lang ?? dialog.lang ?? "en";
+  const t = projectUi(locale);
+  const project = projectFor(slug, locale);
   const cardRef = useRef(null);
   const linkRef = useRef(null);
   const [hovered, setHovered] = useState(false);
@@ -49,11 +62,11 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   const [primed, setPrimed] = useState(false);
   const touch = useMediaQuery("(hover: none)");
   const reduced = useReducedMotion();
-  const v = VARIANTS[variant];
+  const isApp = project.platform === "mobile";
+  const v = VARIANTS[isApp && variant === "default" ? "app" : variant];
   const isOpen = selected === slug || exiting.includes(slug);
   const active = !isOpen && (hovered || focused || (touch && centered));
-  const isApp = project.platform === "mobile";
-  const phones = isApp ? project.shots : project.phones;
+  const phones = isApp || project.phones ? fanItems(project) : null;
   const shots = project.shots;
   const count = phones ? 1 : Math.min(shots.length, PREVIEW_SHOTS);
   const playing = active && count > 1 && !reduced;
@@ -107,7 +120,7 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   };
 
   const warmUp = () =>
-    warmImages([project.icon, ...(phones ? phones.slice(0, 3).map((s) => s.src) : [shots[shot]?.src])]);
+    warmImages([project.icon, ...(phones ? phones.map((s) => s.src) : [shots[shot]?.src])]);
 
   const name = project.shortName && variant === "compact" ? project.shortName : project.name;
   const progress = (
@@ -147,13 +160,19 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
       <span className="card-tint" aria-hidden="true" />
       <span className="card-spotlight" aria-hidden="true" />
 
-      <div className={`relative z-10 flex flex-col ${v.content}`}>
+      <div className={`relative flex flex-col ${isApp ? "" : "z-10"} ${v.content}`}>
         <div className="flex items-center gap-3">
           <ProjectMark project={project} size={variant === "compact" ? 34 : 40} data-morph="mark" />
           <div className="min-w-0">
             <h3 data-morph="title" className={`w-fit truncate font-semibold tracking-[-0.03em] ${titleSize}`}>{name}</h3>
             {variant === "compact" && (
               <p className="card-fade truncate font-mono text-xs text-subtle">{project.domain}</p>
+            )}
+            {isApp && variant !== "compact" && (
+              <div className="card-fade mt-1.5 flex flex-wrap gap-1.5">
+                <TechChip id="ios" size="sm" />
+                <TechChip id="android" size="sm" />
+              </div>
             )}
           </div>
           <span
@@ -163,6 +182,13 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
             <ArrowUpRight className="size-[18px]" />
           </span>
         </div>
+
+        {isApp && variant !== "compact" && (
+          <div className="pointer-events-none relative z-30 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <StoreButtons project={project} lang={locale} size="sm" itemClassName="pointer-events-auto" />
+            {project.downloads && <p className="text-[13px] text-muted">{project.downloads}</p>}
+          </div>
+        )}
 
         {variant !== "compact" && (
           <p data-morph="text" className="card-fade mt-4 max-w-md text-[15px] leading-relaxed text-muted sm:text-base">
@@ -201,7 +227,7 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
       <div data-morph="frame" className={`pointer-events-none absolute ${v.frame}`}>
         {phones ? (
           <div className="app-stage">
-            <PhoneFan shots={phones} decorative="rest" priority={priority} />
+            <PhoneFan shots={phones} decorative="rest" priority={priority} on={active} paused={isOpen} />
           </div>
         ) : (
           <div className="card-frame-inner h-full">
@@ -251,7 +277,7 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
                 )}
               </div>
               <span className="ql-open">
-                Details
+                {t.details}
                 <ArrowUpRight className="size-3.5" />
               </span>
             </div>
@@ -261,9 +287,9 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
 
       <a
         ref={linkRef}
-        href={`/projects/${slug}`}
+        href={caseStudyPath(slug, locale)}
         aria-haspopup="dialog"
-        aria-label={`${project.name}: view project details`}
+        aria-label={t.viewDetails(project.name)}
         data-cursor="soft"
         onClick={(e) => {
           if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

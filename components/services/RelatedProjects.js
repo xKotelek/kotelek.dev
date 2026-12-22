@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Reveal from "@/components/Reveal";
-import { counterpart } from "@/lib/i18n";
+import { caseStudyPath, hasCaseStudy } from "@/lib/case-studies";
 import { PROJECTS_BY_SLUG } from "@/lib/projects";
 import { SERVICE_UI, SHOT_ALT_PL } from "@/lib/services";
 
@@ -53,11 +53,10 @@ export default function RelatedProjects({ items, notes, lang }) {
         if (!project) return null;
         const image = project.shots[shot] ?? project.shots[0];
         const alt = lang === "pl" ? (SHOT_ALT_PL[`${slug}-${shot}`] ?? image.alt) : image.alt;
-        const enPath = `/projects/${slug}`;
-        const casePath = lang === "pl" ? (counterpart(enPath) ?? enPath) : enPath;
-        const english = lang === "pl" && casePath === enPath;
+        const english = lang !== "en" && !hasCaseStudy(slug, lang);
+        const casePath = caseStudyPath(slug, english ? "en" : lang);
         const isApp = project.platform === "mobile";
-        const live = isApp ? (project.links?.find((l) => l.label === "App Store")?.href ?? project.url) : project.url;
+        const links = isApp && project.links?.length ? project.links : [{ label: ui.visit(project.domain), href: project.url }];
 
         return (
           <Reveal
@@ -89,15 +88,19 @@ export default function RelatedProjects({ items, notes, lang }) {
                   )}
                   <ArrowRight className="btn-arrow size-3.5" aria-hidden="true" />
                 </Link>
-                <a
-                  href={live}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-1.5 text-muted transition-colors hover:text-fg"
-                >
-                  {isApp ? ui.appStore : ui.visit(project.domain)}
-                  <ArrowUpRight className="btn-arrow btn-arrow-diag size-3.5" aria-hidden="true" />
-                </a>
+                {links.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-1.5 text-muted transition-colors hover:text-fg"
+                  >
+                    {isApp && <span className="sr-only">{project.name}: </span>}
+                    {link.label}
+                    <ArrowUpRight className="btn-arrow btn-arrow-diag size-3.5" aria-hidden="true" />
+                  </a>
+                ))}
               </div>
             </div>
           </Reveal>

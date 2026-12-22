@@ -9,7 +9,7 @@ export const MEMOJI = asset("/memoji.png");
 
 const ASSETS = [
   ...new Set(
-    PROJECTS.flatMap((p) => [p.icon, ...p.shots.map((s) => s.src), ...(p.phones ?? []).map((s) => s.src)]).filter(Boolean)
+    PROJECTS.flatMap((p) => [p.icon, ...p.shots.map((s) => s.src), ...(p.phones ?? []).map((s) => s.src), ...(p.androidShots ?? []).map((s) => s.src)]).filter(Boolean)
   ),
 ];
 

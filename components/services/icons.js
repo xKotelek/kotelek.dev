@@ -6,6 +6,6 @@ export const SERVICE_ICONS = {
   "stripe-payments": CreditCard,
   ecommerce: ShoppingBag,
   "frontend-backend": Layers,
-  "ios-apps": Smartphone,
+  "mobile-apps": Smartphone,
   "discord-bots": Bot,
 };

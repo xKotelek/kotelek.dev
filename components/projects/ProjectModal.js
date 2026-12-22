@@ -5,27 +5,33 @@ import Link from "next/link";
 import { animate, usePresence } from "motion/react";
 import { ArrowRight, ArrowUpRight, Check, X } from "lucide-react";
 import Gallery from "@/components/projects/Gallery";
-import PhoneFan from "@/components/projects/PhoneFan";
+import PhoneFan, { DeviceGhost } from "@/components/projects/PhoneFan";
 import ProjectMark from "@/components/projects/ProjectMark";
+import StoreButtons from "@/components/projects/StoreButtons";
 import TechChip from "@/components/TechChip";
 import { applyMorph, canMorph, clearMorph, hideTargets, measureMorph, settleImages } from "@/components/projects/morph";
+import { fanItems, kindOf, projectUi } from "@/components/projects/ui";
+import { caseStudyPath } from "@/lib/paths";
 import { EASE, EASE_IN_OUT } from "@/lib/motion";
+import { localizeProject } from "@/lib/projects";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const OPEN_S = 0.36;
 const CLOSE_S = 0.3;
 
 function phonesOf(project) {
-  return project.platform === "mobile" ? project.shots : project.phones;
+  return project.platform === "mobile" || project.phones ? fanItems(project) : null;
 }
 
 function ghostFor(project, shot) {
   const phones = phonesOf(project);
-  if (phones) return { kind: "app", srcs: phones.slice(0, 3).map((s) => s.src) };
+  if (phones) return { kind: "app", items: phones };
   return { kind: "web", src: project.shots[shot]?.src ?? project.shots[0].src };
 }
 
-export default function ProjectModal({ project, initialShot = 0, originRef, onShotChange, onClose, onUnmount }) {
+export default function ProjectModal({ project: source, lang = "en", initialShot = 0, originRef, onShotChange, onClose, onUnmount }) {
+  const project = localizeProject(source, lang);
+  const t = projectUi(lang);
   const { slug } = project;
   const panelRef = useRef(null);
   const closeRef = useRef(null);
@@ -46,7 +52,7 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
   const titleId = `project-title-${slug}`;
   const isApp = project.platform === "mobile";
   const phones = phonesOf(project);
-  const label = project.kind === "product" ? "Own product" : isApp ? "Client app" : "Client website";
+  const label = t.kind[kindOf(project)];
   const extraLinks = isApp ? [] : project.links ?? [];
 
   const closeRefFn = useRef(onClose);
@@ -272,21 +278,25 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
                 {label}
               </p>
               <div className="flex shrink-0 items-center gap-2">
-                <a
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-secondary btn-sm hidden sm:inline-flex"
-                >
-                  {isApp ? "App Store" : "Visit site"}
-                  <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
-                </a>
+                {isApp ? (
+                  <StoreButtons project={project} lang={lang} size="sm" className="hidden sm:flex" />
+                ) : (
+                  <a
+                    href={project.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary btn-sm hidden sm:inline-flex"
+                  >
+                    {t.visitSite}
+                    <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
+                  </a>
+                )}
                 <button
                   ref={closeRef}
                   type="button"
                   onClick={requestClose}
                   className="icon-btn"
-                  aria-label="Close project details"
+                  aria-label={t.close}
                 >
                   <X className="size-[18px]" aria-hidden="true" />
                 </button>
@@ -307,10 +317,24 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
               <p data-morph="text" className="mt-5 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
                 {project.tagline}
               </p>
+              {isApp && (
+                <div data-morph-in="1" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div className="flex gap-1.5">
+                    <TechChip id="ios" size="sm" />
+                    <TechChip id="android" size="sm" />
+                  </div>
+                  {project.downloads && <p className="text-[14px] text-muted">{project.downloads}</p>}
+                </div>
+              )}
 
               <div className="mt-8 sm:mt-10">
                 {phones ? (
-                  <PhoneFan shots={phones} layout="row" priority />
+                  <PhoneFan
+                    shots={phones}
+                    layout="row"
+                    priority
+                    labels={isApp && project.androidShots?.length ? { iphone: t.iphone, android: t.android } : null}
+                  />
                 ) : (
                   <Gallery
                     slug={slug}
@@ -318,6 +342,7 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
                     index={shot}
                     onChange={setShot}
                     domain={project.domain}
+                    lang={lang}
                     sizes="(min-width: 1120px) 1040px, 100vw"
                   />
                 )}
@@ -329,6 +354,7 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
                       index={shot}
                       onChange={setShot}
                       domain={project.domain}
+                      lang={lang}
                       sizes="(min-width: 1120px) 1040px, 100vw"
                       fadeIn={null}
                     />
@@ -338,10 +364,10 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
 
               <div data-morph-in="3" className="mt-12 grid gap-12 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
                 <div>
-                  <h3 className="eyebrow">Overview</h3>
+                  <h3 className="eyebrow">{t.overview}</h3>
                   <p className="mt-4 text-[17px] leading-[1.75] text-fg/85">{project.overview}</p>
 
-                  <h3 className="eyebrow mt-12">Key features</h3>
+                  <h3 className="eyebrow mt-12">{t.features}</h3>
                   <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
                     {project.features.map((feature) => (
                       <li
@@ -360,17 +386,17 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
                 <aside className="flex flex-col gap-8 lg:border-l lg:border-line lg:pl-12">
                   <dl className="grid gap-7">
                     <div>
-                      <dt className="eyebrow">Type</dt>
+                      <dt className="eyebrow">{t.type}</dt>
                       <dd className="mt-2 text-[15px]">{label}</dd>
                     </div>
                     {project.client && (
                       <div>
-                        <dt className="eyebrow">Client</dt>
+                        <dt className="eyebrow">{t.client}</dt>
                         <dd className="mt-2 text-[15px]">{project.client}</dd>
                       </div>
                     )}
                     <div>
-                      <dt className="eyebrow">{isApp ? "Available on" : "Website"}</dt>
+                      <dt className="eyebrow">{isApp ? t.availableOn : t.website}</dt>
                       <dd className="mt-2 flex flex-col items-start gap-1.5">
                         {(isApp ? project.links : [{ label: project.domain, href: project.url }, ...extraLinks]).map(
                           (link) => (
@@ -389,7 +415,7 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
                       </dd>
                     </div>
                     <div>
-                      <dt className="eyebrow">Stack</dt>
+                      <dt className="eyebrow">{t.stack}</dt>
                       <dd className="mt-3 flex flex-wrap gap-2">
                         {project.stack.map((id) => (
                           <TechChip key={id} id={id} size="sm" />
@@ -398,20 +424,26 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
                     </div>
                   </dl>
                   <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap lg:flex-col">
-                    {(isApp ? project.links : [{ label: `Open ${visitLabel}`, href: project.url }]).map((link, i) => (
+                    {isApp ? (
+                      <StoreButtons
+                        project={project}
+                        lang={lang}
+                        className="flex-col sm:flex-row lg:flex-col"
+                        itemClassName="w-full justify-center sm:w-auto lg:w-full"
+                      />
+                    ) : (
                       <a
-                        key={link.href}
-                        href={link.href}
+                        href={project.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`btn ${i === 0 ? "btn-primary" : "btn-secondary"} w-full sm:w-auto lg:w-full`}
+                        className="btn btn-primary w-full sm:w-auto lg:w-full"
                       >
-                        {link.label}
+                        {t.open(visitLabel)}
                         <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
                       </a>
-                    ))}
-                    <Link href={`/projects/${slug}`} className="btn btn-secondary w-full sm:w-auto lg:w-full">
-                      Full case study
+                    )}
+                    <Link href={caseStudyPath(slug, lang)} className="btn btn-secondary w-full sm:w-auto lg:w-full">
+                      {t.caseStudy}
                       <ArrowRight className="btn-arrow size-4" aria-hidden="true" />
                     </Link>
                   </div>
@@ -420,18 +452,19 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
             </div>
 
             <div data-morph-in="3" className="modal-cta sticky bottom-0 z-20 flex gap-2 px-4 pb-4 pt-6 sm:hidden">
-              {(isApp ? project.links : [{ label: `Open ${visitLabel}`, href: project.url }]).map((link, i) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`btn ${i === 0 ? "btn-primary" : "btn-secondary"} flex-1`}
-                >
-                  {link.label}
+              {isApp ? (
+                <StoreButtons
+                  project={project}
+                  lang={lang}
+                  className="w-full flex-nowrap"
+                  itemClassName="min-w-0 flex-1 justify-center"
+                />
+              ) : (
+                <a href={project.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary flex-1">
+                  {t.open(visitLabel)}
                   <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
                 </a>
-              ))}
+              )}
             </div>
           </div>
         </div>
@@ -467,10 +500,15 @@ export default function ProjectModal({ project, initialShot = 0, originRef, onSh
         {ghost?.kind === "app" && (
           <>
             <div data-ghost-stage className="morph-stage absolute left-0 top-0" />
-            {ghost.srcs.map((src) => (
-              <div key={src} data-ghost-phone data-src={src} className="phone-shot absolute left-0 top-0 will-change-transform">
-                <img src={src} alt="" decoding="sync" draggable={false} className="absolute inset-0 size-full object-cover" />
-              </div>
+            {ghost.items.map((item) => (
+              <DeviceGhost
+                key={item.src}
+                shot={item}
+                device={item.device}
+                data-ghost-phone=""
+                data-src={item.src}
+                className="absolute left-0 top-0 will-change-transform"
+              />
             ))}
             <div data-ghost-shade className="morph-shade absolute left-0 top-0" />
           </>

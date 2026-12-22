@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Reveal from "@/components/Reveal";
 import TechChip from "@/components/TechChip";
+import CountUp from "@/components/motion/CountUp";
 import DrawLine from "@/components/motion/DrawLine";
 import MaskText from "@/components/motion/MaskText";
+import Spotlight from "@/components/motion/Spotlight";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import { STACK_GROUPS } from "@/lib/tech";
 import { asset } from "@/lib/asset";
+import { PRODUCT_COUNT, PROJECTS } from "@/lib/projects";
 
 const COPY = {
   en: {
@@ -24,6 +27,9 @@ const COPY = {
       Mobile: { title: "Mobile", note: "Apple and Android platforms" },
     },
     listLabel: (title) => `${title} technologies`,
+    statsLabel: "Portfolio in numbers",
+    stats: ["Products of my own", "Client websites", "Native apps for iOS and Android"],
+    statsNote: "Selected work. Some client projects are not public.",
   },
   pl: {
     eyebrow: "O mnie",
@@ -41,8 +47,19 @@ const COPY = {
       Mobile: { title: "Aplikacje mobilne", note: "iOS i Android" },
     },
     listLabel: (title) => `Technologie: ${title}`,
+    statsLabel: "Portfolio w liczbach",
+    stats: ["Własne produkty", "Strony dla klientów", "Natywne aplikacje na iOS i Androida"],
+    statsNote: "To wybrane projekty. Część prac dla klientów nie jest publiczna.",
   },
 };
+
+const CLIENT_SITES = PROJECTS.filter((p) => p.kind === "client" && p.platform !== "mobile").length;
+const NATIVE_APPS = 3;
+const STATS = [
+  { value: PRODUCT_COUNT, plus: true },
+  { value: CLIENT_SITES, plus: true },
+  { value: NATIVE_APPS, plus: false },
+];
 
 export default function About({ lang = "en" }) {
   const t = COPY[lang];
@@ -112,6 +129,33 @@ export default function About({ lang = "en" }) {
           })}
         </div>
       </div>
+
+      <Spotlight className="mt-16 sm:mt-20">
+        <Stagger
+          as="ul"
+          stagger={0.06}
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4"
+          aria-label={t.statsLabel}
+        >
+          {STATS.map((stat, i) => (
+            <StaggerItem
+              as="li"
+              key={t.stats[i]}
+              className={`panel spot flex flex-col p-5 sm:p-6 ${i === STATS.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}
+              data-spot=""
+            >
+              <span className="text-gradient block text-[2.5rem] font-semibold leading-none tracking-[-0.045em] sm:text-5xl">
+                <CountUp value={stat.value} amount={0.3} delay={0.1 + i * 0.06} />
+                {stat.plus && "+"}
+              </span>
+              <span className="mt-3 text-sm leading-snug text-muted">{t.stats[i]}</span>
+            </StaggerItem>
+          ))}
+        </Stagger>
+        <Reveal delay={0.15}>
+          <p className="mt-4 text-[13px] text-subtle">{t.statsNote}</p>
+        </Reveal>
+      </Spotlight>
     </section>
   );
 }

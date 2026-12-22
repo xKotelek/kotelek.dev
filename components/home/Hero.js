@@ -12,6 +12,7 @@ const COPY = {
     role: "Frontend & Backend Developer",
     lead: "I build websites for businesses, web applications, online stores and Stripe payments with Next.js and React, from the interface to the API, database and checkout.",
     projects: "View projects",
+    projectsHref: "/projects",
     contact: "Get in touch",
     contactHref: "/contact",
     socials: "Social links",
@@ -21,6 +22,7 @@ const COPY = {
     role: "Programista frontend i backend",
     lead: "Jako programista freelancer tworzę w Next.js i React strony internetowe dla firm, aplikacje webowe, sklepy internetowe i płatności Stripe, od interfejsu po API i bazę danych.",
     projects: "Zobacz projekty",
+    projectsHref: "/pl/projekty",
     contact: "Napisz do mnie",
     contactHref: "/pl/kontakt",
     socials: "Moje profile",
@@ -31,9 +33,12 @@ export default function Hero({ lang = "en" }) {
   const t = COPY[lang];
 
   return (
-    <section className="relative isolate overflow-hidden pb-14 pt-24 sm:pb-24 sm:pt-40 lg:pt-44">
-      <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0 -z-10" />
-      <div aria-hidden="true" className="bg-glow-top pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px]" />
+    <section className="relative isolate overflow-hidden pb-14 pt-24 sm:pb-24 sm:pt-40 lg:pt-44" data-cursor-glow>
+      <div aria-hidden="true" className="bg-grid hero-grid pointer-events-none absolute inset-0 -z-10" />
+      <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px]">
+        <div className="bg-glow-top hero-glow absolute inset-0" />
+        <div className="hero-aurora" />
+      </div>
 
       <div className="page-container grid items-center gap-2 sm:gap-14 lg:grid-cols-[1.1fr_1fr] lg:gap-8">
         <Parallax distance={70} fade className="flex flex-col items-start">
@@ -66,7 +71,7 @@ export default function Hero({ lang = "en" }) {
 
           <div className="enter mt-9 flex flex-wrap items-center gap-3" style={{ "--d": "290ms" }}>
             <Magnetic>
-              <Link href="/projects" className="btn btn-primary btn-lg">
+              <Link href={t.projectsHref} className="btn btn-primary btn-lg btn-shine">
                 {t.projects}
                 <ArrowRight className="btn-arrow size-4" aria-hidden="true" />
               </Link>
@@ -96,7 +101,7 @@ export default function Hero({ lang = "en" }) {
         </Parallax>
 
         <Parallax distance={30} className="order-first flex justify-center lg:order-none lg:justify-end">
-          <div className="enter" style={{ "--d": "190ms" }}>
+          <div className="enter enter-zoom" style={{ "--d": "190ms" }}>
             <SkillsOrbit lang={lang} />
           </div>
         </Parallax>

@@ -1,8 +1,8 @@
 import Image from "next/image";
-import { TECH } from "@/lib/tech";
+import { resolveTech } from "@/lib/tech";
 
 export default function TechChip({ id, size = "md", interactive = false, as: Tag = "span" }) {
-  const tech = TECH[id];
+  const tech = resolveTech(id);
   if (!tech) return null;
   const px = size === "sm" ? 14 : 20;
 

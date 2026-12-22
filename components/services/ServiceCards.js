@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import { SERVICE_ICONS } from "@/components/services/icons";
+import TechChip from "@/components/TechChip";
 import { SERVICE_UI } from "@/lib/services";
+import { resolveTech } from "@/lib/tech";
 
 function spanClass(i, count) {
   const wide = i >= 3 ? "lg:col-span-3" : "lg:col-span-2";
@@ -57,6 +59,14 @@ export default function ServiceCards({ services, lang, compact = false }) {
               </span>
               <h3 className="mt-6 text-[20px] font-semibold tracking-tight">{copy.title}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-muted">{copy.summary}</p>
+              <span className="mt-5 flex flex-wrap gap-1.5" aria-hidden="true">
+                {service.tech
+                  .filter((id) => resolveTech(id))
+                  .slice(0, 4)
+                  .map((id) => (
+                    <TechChip key={id} id={id} size="sm" />
+                  ))}
+              </span>
               <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm text-accent-soft">
                 {ui.learnMore}
                 <ArrowRight className="btn-arrow size-4" aria-hidden="true" />

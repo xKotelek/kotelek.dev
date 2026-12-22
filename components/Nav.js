@@ -1,15 +1,11 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { motion, useScroll } from "motion/react";
-import { NAV } from "@/lib/site";
-import { counterpart } from "@/lib/i18n";
 import { useIntroReady } from "@/components/motion/useReveal";
 import { EASE_IN_OUT, INDICATOR_TRANSITION } from "@/lib/motion";
-
-const HOME = { en: "/", pl: "/pl" };
 
 const SWITCH = {
   en: { code: "PL", lang: "pl", label: "PL, przejdź do polskiej wersji strony" },
@@ -21,12 +17,53 @@ const COPY = {
   pl: { main: "Główna nawigacja", home: "xKotelek, strona główna" },
 };
 
-function isActive(pathname, href) {
-  return href === "/" || href === "/pl" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+const SWITCH_CLASS =
+  "shrink-0 rounded-full px-1.5 py-1.5 font-mono text-[12px] tracking-[0.06em] text-subtle transition-colors duration-125 hover:bg-white/[0.05] hover:text-fg min-[390px]:px-2 sm:px-2.5";
+
+function publicPath(pathname) {
+  if (pathname === "/en") return "/";
+  return pathname.startsWith("/en/") ? pathname.slice(3) : pathname;
 }
 
-export default function Nav({ lang = "en", memoji = "/memoji.png", warm = [] }) {
-  const pathname = usePathname();
+function isActive(pathname, href, home) {
+  return home ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function SwitchLink({ href, other }) {
+  const router = useRouter();
+  const warm = () => router.prefetch(href);
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      hrefLang={other.lang}
+      lang={other.lang}
+      aria-label={other.label}
+      onMouseEnter={warm}
+      onFocus={warm}
+      onTouchStart={warm}
+      className={SWITCH_CLASS}
+    >
+      {other.code}
+    </Link>
+  );
+}
+
+function SwitchWithProject({ href, other }) {
+  const project = useSearchParams().get("project");
+  return <SwitchLink href={project ? `${href}?project=${encodeURIComponent(project)}` : href} other={other} />;
+}
+
+export default function Nav({
+  lang = "en",
+  memoji = "/memoji.png",
+  links = [],
+  home = { en: "/", pl: "/pl" },
+  projects = { en: "/projects", pl: "/pl/projekty" },
+  counterparts = {},
+  warm = [],
+}) {
+  const pathname = publicPath(usePathname() ?? "/");
   const router = useRouter();
   const ready = useIntroReady();
   const [scrolled, setScrolled] = useState(false);
@@ -36,7 +73,8 @@ export default function Nav({ lang = "en", memoji = "/memoji.png", warm = [] }) 
   const { scrollYProgress } = useScroll();
   const copy = COPY[lang];
   const other = SWITCH[lang];
-  const switchHref = counterpart(pathname) ?? HOME[other.lang];
+  const switchHref = counterparts[pathname] ?? home[other.lang];
+  const keepProject = pathname === projects[lang];
 
   useEffect(() => {
     let last = window.scrollY;
@@ -67,7 +105,7 @@ export default function Nav({ lang = "en", memoji = "/memoji.png", warm = [] }) 
 
   return (
     <motion.header
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:pt-5"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-2.5 pt-3 sm:px-3 sm:pt-5"
       animate={{ y: hidden && !focusWithin ? "-130%" : "0%" }}
       transition={{ duration: 0.28, ease: EASE_IN_OUT }}
       onFocus={() => setFocusWithin(true)}
@@ -76,13 +114,13 @@ export default function Nav({ lang = "en", memoji = "/memoji.png", warm = [] }) 
       <nav
         aria-label={copy.main}
         data-scrolled={scrolled}
-        className="site-nav enter pointer-events-auto relative flex max-w-full items-center gap-1 overflow-hidden rounded-full p-1.5"
+        className="site-nav enter pointer-events-auto relative flex max-w-full items-center gap-0.5 overflow-hidden rounded-full p-1 sm:gap-1 sm:p-1.5"
         style={{ "--d": "30ms" }}
       >
         <Link
-          href={HOME[lang]}
+          href={home[lang]}
           aria-label={copy.home}
-          className="group flex shrink-0 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-1 sm:pr-3"
+          className="group flex shrink-0 items-center gap-2.5 rounded-full p-0.5 sm:pr-3"
         >
           <span className="relative grid size-8 place-items-center overflow-hidden rounded-full bg-surface-3 ring-1 ring-white/10 transition-transform duration-310 ease-in-out group-hover:scale-105">
             <Image src={memoji} alt="" width={64} height={64} className="size-8" priority />
@@ -92,17 +130,16 @@ export default function Nav({ lang = "en", memoji = "/memoji.png", warm = [] }) 
 
         <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-line-strong sm:mx-1" />
 
-        <ul className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3" onMouseLeave={() => setHovered(null)}>
-          {NAV[lang].map((link) => {
-            const active = isActive(pathname, link.href);
-            const home = link.href === HOME[lang];
+        <ul className="flex items-center gap-1 sm:gap-2.5 md:gap-3" onMouseLeave={() => setHovered(null)}>
+          {links.map((link) => {
+            const active = isActive(pathname, link.href, link.href === home[lang]);
             return (
-              <li key={link.href} className={home ? "hidden sm:block" : undefined}>
+              <li key={link.href}>
                 <Link
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   onMouseEnter={() => setHovered(link.href)}
-                  className={`relative block whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13.5px] transition-colors duration-125 sm:px-3.5 sm:text-[14px] ${
+                  className={`relative block whitespace-nowrap rounded-full px-[7px] py-1.5 text-[12.5px] transition-colors duration-125 min-[390px]:px-2 min-[390px]:text-[13px] sm:px-3.5 sm:text-[14px] ${
                     active ? "text-fg" : "text-muted hover:text-fg"
                   }`}
                 >
@@ -132,15 +169,13 @@ export default function Nav({ lang = "en", memoji = "/memoji.png", warm = [] }) 
 
         <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-line-strong sm:mx-1" />
 
-        <a
-          href={switchHref}
-          hrefLang={other.lang}
-          lang={other.lang}
-          aria-label={other.label}
-          className="shrink-0 rounded-full px-2 py-1.5 font-mono text-[12px] tracking-[0.06em] text-subtle transition-colors duration-125 hover:bg-white/[0.05] hover:text-fg sm:px-2.5"
-        >
-          {other.code}
-        </a>
+        {keepProject ? (
+          <Suspense fallback={<SwitchLink href={switchHref} other={other} />}>
+            <SwitchWithProject href={switchHref} other={other} />
+          </Suspense>
+        ) : (
+          <SwitchLink href={switchHref} other={other} />
+        )}
 
         <motion.span
           aria-hidden="true"

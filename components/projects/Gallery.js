@@ -4,9 +4,11 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useShotSwap, shotStyle } from "@/components/projects/BrowserFrame";
+import { projectUi } from "@/components/projects/ui";
 import { INDICATOR_TRANSITION } from "@/lib/motion";
 
-export default function Gallery({ slug, shots, index, onChange, domain, sizes, fadeIn = "2" }) {
+export default function Gallery({ slug, shots, index, onChange, domain, sizes, fadeIn = "2", lang = "en" }) {
+  const t = projectUi(lang);
   const count = shots.length;
   const { stack, shown, refFor, reduced } = useShotSwap(index);
   const [initial] = useState(index);
@@ -66,10 +68,10 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes, f
           <span className="gallery-count w-[38px] text-right font-mono text-[11px] tabular-nums text-subtle" aria-live="polite">
             {count > 1 && (
               <>
-                <span className="sr-only">Screenshot </span>
+                <span className="sr-only">{`${t.screenshot} `}</span>
                 {index + 1}
                 <span aria-hidden="true">/</span>
-                <span className="sr-only"> of </span>
+                <span className="sr-only">{` ${t.of} `}</span>
                 {count}
               </>
             )}
@@ -107,7 +109,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes, f
                 type="button"
                 onClick={() => go(-1)}
                 className="gallery-arrow left-3 sm:left-4"
-                aria-label="Previous screenshot"
+                aria-label={t.prev}
               >
                 <ChevronLeft className="size-5" aria-hidden="true" />
               </button>
@@ -115,7 +117,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes, f
                 type="button"
                 onClick={() => go(1)}
                 className="gallery-arrow right-3 sm:right-4"
-                aria-label="Next screenshot"
+                aria-label={t.next}
               >
                 <ChevronRight className="size-5" aria-hidden="true" />
               </button>
@@ -131,7 +133,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes, f
           data-morph-in={fadeIn ?? undefined}
           className="thumb-strip -mx-1.5 mt-3 flex gap-3 overflow-x-auto p-1.5"
           role="group"
-          aria-label="Screenshots"
+          aria-label={t.shots}
         >
           {shots.map((shot, i) => {
             const active = i === index;
@@ -142,7 +144,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes, f
                 data-index={i}
                 onClick={() => onChange(i)}
                 aria-pressed={active}
-                aria-label={`Show screenshot ${i + 1}: ${shot.alt}`}
+                aria-label={t.show(i + 1, shot.alt)}
                 className="group/thumb relative aspect-[16/10] w-28 shrink-0 rounded-[10px] sm:w-36"
               >
                 {active && (

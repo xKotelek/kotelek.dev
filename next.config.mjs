@@ -25,15 +25,57 @@ const IMMUTABLE = [{ key: "Cache-Control", value: "public, max-age=31536000, imm
 const WEEK = [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }];
 const VERSIONED = [{ type: "query", key: "v" }];
 
+const DEV = process.env.NODE_ENV === "development";
+
+const CSP = {
+  "default-src": ["'self'"],
+  "script-src": ["'self'", "'unsafe-inline'", ...(DEV ? ["'unsafe-eval'"] : []), "https://va.vercel-scripts.com", "https://vercel.live"],
+  "style-src": ["'self'", "'unsafe-inline'"],
+  "img-src": ["'self'", "data:", "blob:", "https://vercel.live", "https://vercel.com"],
+  "font-src": ["'self'", "data:", "https://vercel.live", "https://assets.vercel.com"],
+  "connect-src": ["'self'", "https://vercel.live", "wss://ws-us3.pusher.com", "https://va.vercel-scripts.com"],
+  "frame-src": ["'self'", "https://vercel.live"],
+  "object-src": ["'none'"],
+  "base-uri": ["'self'"],
+  "form-action": ["'self'"],
+  "frame-ancestors": ["'none'"],
+  "upgrade-insecure-requests": [],
+};
+
+const CONTENT_SECURITY_POLICY = Object.entries(CSP)
+  .map(([directive, sources]) => [directive, ...sources].join(" "))
+  .join("; ");
+
 const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
 const STATIC_IMAGES = ["/projects/shots/:file*", "/projects/:file([a-z0-9-]+\\.png)", "/memoji.png"];
+
+const UNPREFIXED_EXCLUDE = [
+  "pl",
+  "en",
+  "_next",
+  "_vercel",
+  "api",
+  "og",
+  "opengraph-image",
+  "twitter-image",
+  "icon",
+  "apple-icon",
+  "icons",
+  "favicon\\.ico",
+  "sitemap\\.xml",
+  "robots\\.txt",
+  "manifest\\.webmanifest",
+];
+
+const UNPREFIXED = `/:first((?!(?:${UNPREFIXED_EXCLUDE.join("|")})(?:$|[^a-z0-9-]))[^/]+)/:rest*`;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -57,8 +99,22 @@ const nextConfig = {
       { source: "/icons/:file*", headers: WEEK },
     ];
   },
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [
+        { source: "/", destination: "/en" },
+        { source: UNPREFIXED, destination: "/en/:first/:rest*" },
+      ],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
+      { source: "/services/ios-apps", destination: "/services/mobile-apps", permanent: true },
+      { source: "/pl/uslugi/aplikacje-ios", destination: "/pl/uslugi/aplikacje-mobilne", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "kotelek.dev" }],

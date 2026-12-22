@@ -5,10 +5,11 @@ import ContactCTA from "@/components/ContactCTA";
 import JsonLd from "@/components/JsonLd";
 import Reveal from "@/components/Reveal";
 import TechChip from "@/components/TechChip";
-import PhoneFan from "@/components/projects/PhoneFan";
+import { PhoneRow } from "@/components/projects/PhoneFan";
 import ProjectMark from "@/components/projects/ProjectMark";
+import StoreButtons from "@/components/projects/StoreButtons";
 import { CASE_STUDIES, PL_CASE_STUDIES, caseStudyPath } from "@/lib/case-studies";
-import { PROJECTS, PROJECTS_BY_SLUG } from "@/lib/projects";
+import { PROJECTS, PROJECTS_BY_SLUG, localizeProject } from "@/lib/projects";
 import { SERVICES } from "@/lib/services";
 import { PERSON_ID, WEBSITE_ID, abs, breadcrumbLd } from "@/lib/seo";
 import { pageMetadata } from "@/lib/site";
@@ -37,6 +38,9 @@ const UI = {
     prev: "Previous project",
     next: "Next project",
     all: "All projects",
+    availableOn: "Available on",
+    iphone: "iPhone",
+    android: "Android",
     locale: "en-US",
   },
   pl: {
@@ -62,9 +66,14 @@ const UI = {
     prev: "Poprzedni projekt",
     next: "Następny projekt",
     all: "Wszystkie projekty",
+    availableOn: "Do pobrania w",
+    iphone: "iPhone",
+    android: "Android",
     locale: "pl-PL",
   },
 };
+
+const INDEX = { en: "/projects", pl: "/pl/projekty" };
 
 const SHOT_SIZE = { width: 1440, height: 900 };
 const PHONE_SIZE = { width: 600, height: 1299 };
@@ -88,7 +97,7 @@ function neighbours(slug, lang) {
 }
 
 export function caseStudyMetadata(slug, lang = "en") {
-  const project = PROJECTS_BY_SLUG[slug];
+  const project = localizeProject(PROJECTS_BY_SLUG[slug], lang);
   const copy = CASE_STUDIES[slug]?.[lang];
   if (!project || !copy) return {};
   const cover = project.shots[0];
@@ -98,7 +107,7 @@ export function caseStudyMetadata(slug, lang = "en") {
     description: copy.description,
     path: caseStudyPath(slug, lang),
     lang,
-    image: { url: cover.src, ...size, alt: copy.alts?.length === project.shots.length ? copy.alts[0] : cover.alt },
+    image: { url: cover.src, ...size, alt: cover.alt },
   });
 }
 
@@ -107,7 +116,7 @@ function structuredData(project, study, copy, lang) {
   const path = caseStudyPath(project.slug, lang);
   const pageId = `${abs(path)}#webpage`;
   const workId = `${abs(path)}#work`;
-  const shots = [...(project.phones ?? []), ...project.shots].map((s) => abs(s.src));
+  const shots = [...(project.phones ?? []), ...project.shots, ...(project.androidShots ?? [])].map((s) => abs(s.src));
   const base = {
     "@id": workId,
     name: project.name,
@@ -118,14 +127,16 @@ function structuredData(project, study, copy, lang) {
   };
   let work;
   if (study.schema.type === "MobileApplication") {
+    const stores = Object.values(project.stores ?? {});
     work = {
       "@type": "MobileApplication",
       ...base,
       url: project.url,
-      installUrl: project.url,
-      operatingSystem: "iOS",
+      installUrl: project.stores?.appStore ?? project.url,
+      operatingSystem: project.stores?.googlePlay ? "iOS, Android" : "iOS",
       applicationCategory: study.schema.category,
       screenshot: shots,
+      ...(stores.length ? { sameAs: stores } : {}),
     };
   } else if (study.schema.type === "WebApplication") {
     work = {
@@ -164,6 +175,19 @@ function structuredData(project, study, copy, lang) {
   };
 }
 
+function PlatformHeading({ device, label }) {
+  return (
+    <p className="mb-6 flex items-center justify-center gap-2 font-mono text-[13px] text-subtle">
+      <span
+        aria-hidden="true"
+        className="device-label-glyph"
+        style={{ "--icon": `url(/icons/${device === "android" ? "android" : "apple"}.svg)` }}
+      />
+      {label}
+    </p>
+  );
+}
+
 function BrowserShot({ shot, alt, domain, priority, sizes }) {
   return (
     <figure>
@@ -191,22 +215,28 @@ function BrowserShot({ shot, alt, domain, priority, sizes }) {
 }
 
 export default function CaseStudyPage({ slug, lang = "en" }) {
-  const project = PROJECTS_BY_SLUG[slug];
+  const locale = UI[lang] ? lang : "en";
+  const project = localizeProject(PROJECTS_BY_SLUG[slug], locale);
   const study = CASE_STUDIES[slug];
-  const copy = study[lang];
-  const t = UI[lang];
+  const copy = study[locale] ?? study.en;
+  const t = UI[locale];
   const kind = kindOf(project);
   const isApp = kind === "app";
-  const path = caseStudyPath(slug, lang);
-  const phones = isApp ? project.shots : project.phones;
+  const path = caseStudyPath(slug, locale);
+  const index = INDEX[locale];
+  const phones = isApp ? project.shots.map((s) => ({ ...s, device: "ios" })) : project.phones;
+  const android = isApp ? (project.androidShots ?? []).map((s) => ({ ...s, device: "android" })) : [];
   const desktop = isApp ? [] : project.shots;
-  const localAlts = copy.alts?.length === project.shots.length ? copy.alts : null;
-  const altOf = (shot, i) => localAlts?.[i] ?? shot.alt;
+  const altOf = (shot) => shot.alt;
   const links = linksOf(project, t);
-  const { prev, next } = neighbours(slug, lang);
-  const services = study.services.map((s) => SERVICES.find((x) => x.slug === s)?.[lang]).filter(Boolean);
+  const { prev, next } = neighbours(slug, locale);
+  const services = [
+    ...new Map(
+      study.services.map((s) => SERVICES.find((x) => x.slug === s)?.[locale]).filter(Boolean).map((s) => [s.path, s])
+    ).values(),
+  ];
   const crumbs = [
-    { name: t.projects, path: "/projects" },
+    { name: t.projects, path: index },
     { name: project.name, path },
   ];
   const [cover, ...rest] = desktop;
@@ -227,7 +257,7 @@ export default function CaseStudyPage({ slug, lang = "en" }) {
             <nav aria-label={t.breadcrumb} className="enter" style={{ "--d": "30ms" }}>
               <ol className="flex flex-wrap items-center gap-2 font-mono text-[13px] text-subtle">
                 <li>
-                  <Link href="/projects" className="link-underline transition-colors hover:text-fg">
+                  <Link href={index} className="link-underline transition-colors hover:text-fg">
                     {t.projects}
                   </Link>
                 </li>
@@ -267,20 +297,27 @@ export default function CaseStudyPage({ slug, lang = "en" }) {
               {copy.summary}
             </p>
 
-            <div className="enter mt-8 flex flex-wrap gap-3" style={{ "--d": "230ms" }}>
-              {links.map((link, i) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener"
-                  className={`btn ${i === 0 ? "btn-primary" : "btn-secondary"}`}
-                >
-                  {link.label}
-                  <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
-                </a>
-              ))}
-            </div>
+            {isApp ? (
+              <div className="enter mt-8 flex flex-wrap items-center gap-x-5 gap-y-3" style={{ "--d": "230ms" }}>
+                <StoreButtons project={project} lang={locale} />
+                {project.downloads && <p className="text-[15px] text-muted">{project.downloads}</p>}
+              </div>
+            ) : (
+              <div className="enter mt-8 flex flex-wrap gap-3" style={{ "--d": "230ms" }}>
+                {links.map((link, i) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener"
+                    className={`btn ${i === 0 ? "btn-primary" : "btn-secondary"}`}
+                  >
+                    {link.label}
+                    <ArrowUpRight className="btn-arrow btn-arrow-diag size-4" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </header>
 
@@ -312,7 +349,7 @@ export default function CaseStudyPage({ slug, lang = "en" }) {
               </dd>
             </div>
             <div>
-              <dt className="eyebrow">{t.links}</dt>
+              <dt className="eyebrow">{isApp ? t.availableOn : t.links}</dt>
               <dd className="mt-2 flex flex-col items-start gap-1.5">
                 {links.map((link) => (
                   <a
@@ -334,18 +371,21 @@ export default function CaseStudyPage({ slug, lang = "en" }) {
         <section aria-label={t.screenshots} className="page-container mt-12 sm:mt-16">
           {phones && (
             <div className="enter mx-auto max-w-3xl" style={{ "--d": "310ms" }}>
-              <PhoneFan
-                shots={phones.map((s, i) => ({ ...s, alt: isApp ? altOf(s, i) : s.alt }))}
-                layout="row"
-                priority
-              />
+              {android.length > 0 && <PlatformHeading device="ios" label={t.iphone} />}
+              <PhoneRow items={phones.slice(0, 3)} priority />
+            </div>
+          )}
+          {android.length > 0 && (
+            <div className="mx-auto mt-14 max-w-3xl sm:mt-20">
+              <PlatformHeading device="android" label={t.android} />
+              <PhoneRow items={android} />
             </div>
           )}
           {cover && (
             <div className={phones ? "mt-12 sm:mt-16" : "enter"} style={phones ? undefined : { "--d": "310ms" }}>
               <BrowserShot
                 shot={cover}
-                alt={altOf(cover, 0)}
+                alt={altOf(cover)}
                 domain={project.domain}
                 priority={!phones}
                 sizes="(min-width: 1200px) 1120px, 100vw"
@@ -358,7 +398,7 @@ export default function CaseStudyPage({ slug, lang = "en" }) {
                 <BrowserShot
                   key={shot.src}
                   shot={shot}
-                  alt={altOf(shot, i + 1)}
+                  alt={altOf(shot)}
                   domain={project.domain}
                   priority={false}
                   sizes="(min-width: 1200px) 560px, (min-width: 640px) 50vw, 100vw"
@@ -492,14 +532,14 @@ export default function CaseStudyPage({ slug, lang = "en" }) {
             )}
           </div>
           <p className="mt-6 text-center">
-            <Link href="/projects" className="link-underline text-sm text-muted transition-colors hover:text-fg">
+            <Link href={index} className="link-underline text-sm text-muted transition-colors hover:text-fg">
               {t.all}
             </Link>
           </p>
         </nav>
       </article>
 
-      <ContactCTA lang={lang} />
+      <ContactCTA lang={locale} />
     </>
   );
 }

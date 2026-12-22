@@ -1,13 +1,24 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AlertCircle, ArrowRight, Check, Loader2 } from "lucide-react";
+import Spotlight from "@/components/motion/Spotlight";
 import { EASE, EASE_IN_OUT } from "@/lib/motion";
 
 const LIMITS = { name: 100, email: 254, subject: 150, messageMin: 10, messageMax: 5000 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMPTY_FORM = { name: "", email: "", subject: "", message: "", company: "" };
+const SPARKS = Array.from({ length: 10 }, (_, i) => {
+  const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
+  const distance = i % 2 ? 66 : 82;
+  return { x: Math.round(Math.cos(angle) * distance), y: Math.round(Math.sin(angle) * distance) };
+});
+const rise = (delay) => ({
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.4, ease: EASE, delay },
+});
 
 const plLeft = (n) => {
   if (n === 1) return "Został 1 znak";
@@ -109,16 +120,23 @@ function serverError(t, message) {
   return t.server[message] ?? t.failed;
 }
 
-function Field({ id, label, error, children, aside }) {
+function Field({ id, label, error, children, aside, valid }) {
   return (
     <div className="field flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="field-label">
-          {label}
-        </label>
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2">
+          <label htmlFor={id} className="field-label">
+            {label}
+          </label>
+          {valid !== undefined && (
+            <span className="field-valid" data-show={valid} aria-hidden="true">
+              <Check className="size-2.5" strokeWidth={3.5} />
+            </span>
+          )}
+        </span>
         {aside}
       </div>
-      {children}
+      <div className="field-shell">{children}</div>
       {error && (
         <p id={`${id}-error`} className="field-error flex items-center gap-1.5 text-[13px] text-danger">
           <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
@@ -140,12 +158,26 @@ export default function ContactForm({ lang = "en" }) {
   const [sentName, setSentName] = useState("");
   const renderedAt = useRef(Date.now());
   const formRef = useRef(null);
+  const reduced = useReducedMotion();
 
   const errors = validate(form, t);
   const visibleError = (name) => ((touched[name] || attempted) && errors[name]) || null;
+  const isValid = (name) => Boolean(form[name].trim()) && !errors[name];
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
-  const handleBlur = (e) => setTouched((t) => ({ ...t, [e.target.name]: true }));
+  const submitPress = useRef(false);
+
+  const handleBlur = (e) => {
+    if (submitPress.current) return;
+    setTouched((t) => ({ ...t, [e.target.name]: true }));
+  };
+
+  const pressSubmit = () => {
+    submitPress.current = true;
+    setTimeout(() => {
+      submitPress.current = false;
+    }, 500);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -212,11 +244,12 @@ export default function ContactForm({ lang = "en" }) {
   });
 
   return (
-    <div className="panel relative isolate overflow-hidden p-5 sm:p-8">
+    <Spotlight className="contact-panel panel spot relative isolate overflow-hidden p-5 sm:p-8" data-spot="">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-[10%] top-0 -z-10 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent"
       />
+      <span aria-hidden="true" className="beam-line inset-x-[10%]" />
       <AnimatePresence mode="wait" initial={false}>
         {status === "success" ? (
           <motion.div
@@ -229,6 +262,17 @@ export default function ContactForm({ lang = "en" }) {
             role="status"
           >
             <div className="relative grid size-24 place-items-center">
+              {!reduced &&
+                SPARKS.map((spark, i) => (
+                  <motion.span
+                    key={i}
+                    aria-hidden="true"
+                    className="absolute left-1/2 top-1/2 -ml-[3px] -mt-[3px] size-1.5 rounded-full bg-accent-soft"
+                    initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
+                    animate={{ x: spark.x, y: spark.y, scale: [0, 1, 0.4], opacity: [0, 1, 0] }}
+                    transition={{ duration: 0.9, ease: EASE, delay: 0.4 + i * 0.012 }}
+                  />
+                ))}
               <motion.span
                 aria-hidden="true"
                 className="absolute inset-0 rounded-full bg-accent/20"
@@ -261,11 +305,17 @@ export default function ContactForm({ lang = "en" }) {
                 />
               </svg>
             </div>
-            <h2 className="mt-8 text-[28px] font-semibold tracking-[-0.03em]">{t.sentTitle}</h2>
-            <p className="mt-3 max-w-sm leading-relaxed text-muted">{t.sentBody(sentName)}</p>
-            <button type="button" onClick={resetForm} className="btn btn-secondary mt-8">
-              {t.again}
-            </button>
+            <motion.h2 {...rise(0.3)} className="mt-8 text-[28px] font-semibold tracking-[-0.03em]">
+              {t.sentTitle}
+            </motion.h2>
+            <motion.p {...rise(0.38)} className="mt-3 max-w-sm leading-relaxed text-muted">
+              {t.sentBody(sentName)}
+            </motion.p>
+            <motion.div {...rise(0.46)}>
+              <button type="button" onClick={resetForm} className="btn btn-secondary mt-8">
+                {t.again}
+              </button>
+            </motion.div>
           </motion.div>
         ) : (
           <motion.form
@@ -292,7 +342,7 @@ export default function ContactForm({ lang = "en" }) {
             />
 
             <div className="grid gap-6 sm:grid-cols-2">
-              <Field id="contact-name" label={t.labels.name} error={visibleError("name")}>
+              <Field id="contact-name" label={t.labels.name} error={visibleError("name")} valid={isValid("name")}>
                 <input
                   {...inputProps("name")}
                   type="text"
@@ -301,7 +351,7 @@ export default function ContactForm({ lang = "en" }) {
                   maxLength={LIMITS.name}
                 />
               </Field>
-              <Field id="contact-email" label={t.labels.email} error={visibleError("email")}>
+              <Field id="contact-email" label={t.labels.email} error={visibleError("email")} valid={isValid("email")}>
                 <input
                   {...inputProps("email")}
                   type="email"
@@ -313,7 +363,12 @@ export default function ContactForm({ lang = "en" }) {
               </Field>
             </div>
 
-            <Field id="contact-subject" label={t.labels.subject} error={visibleError("subject")}>
+            <Field
+              id="contact-subject"
+              label={t.labels.subject}
+              error={visibleError("subject")}
+              valid={isValid("subject")}
+            >
               <input
                 {...inputProps("subject")}
                 type="text"
@@ -326,6 +381,7 @@ export default function ContactForm({ lang = "en" }) {
               id="contact-message"
               label={t.labels.message}
               error={visibleError("message")}
+              valid={isValid("message")}
               aside={
                 <span className={`font-mono text-xs tabular-nums transition-colors ${counterTone}`} aria-hidden="true">
                   {length}/{LIMITS.messageMax}
@@ -362,7 +418,12 @@ export default function ContactForm({ lang = "en" }) {
                   {t.privacy}
                 </Link>
               </p>
-              <button type="submit" disabled={sending} className="btn btn-primary btn-lg group min-w-[190px]">
+              <button
+                type="submit"
+                disabled={sending}
+                onPointerDown={pressSubmit}
+                className="btn btn-primary btn-lg btn-shine group min-w-[190px]"
+              >
                 <AnimatePresence mode="popLayout" initial={false}>
                   {sending ? (
                     <motion.span
@@ -406,6 +467,6 @@ export default function ContactForm({ lang = "en" }) {
           </motion.form>
         )}
       </AnimatePresence>
-    </div>
+    </Spotlight>
   );
 }
