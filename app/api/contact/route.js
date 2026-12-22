@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import nodemailer from "nodemailer";
+import { confirmationEmail, ownerEmail } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,15 +27,38 @@ function isRateLimited(ip) {
 
 const oneLine = (s) => String(s).replace(/[\r\n]+/g, " ").trim();
 
-const escapeHtml = (s) =>
-  String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function createMailer() {
+  const resendKey = process.env.RESEND_API_KEY;
+  if (resendKey) {
+    return async ({ from, to, replyTo, subject, html, text }) => {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: [to], reply_to: replyTo, subject, html, text }),
+      });
+      if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    };
+  }
+
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!host || !user || !pass) return null;
+
+  const port = Number(process.env.SMTP_PORT || 465);
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  });
+  return (mail) => transporter.sendMail(mail);
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -95,45 +119,46 @@ export async function POST(req) {
       );
     }
 
-    const host = process.env.SMTP_HOST;
-    const port = Number(process.env.SMTP_PORT || 587);
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
+    const send = createMailer();
+    const address = process.env.CONTACT_FROM || process.env.SMTP_USER || "contact@kotelek.dev";
     const to = process.env.CONTACT_TO || "contact@kotelek.dev";
-    const from = process.env.CONTACT_FROM || user;
 
-    if (!host || !user || !pass) {
-      console.error("Contact form: SMTP credentials are not configured.");
-      return json(
-        { error: "The contact form is temporarily unavailable." },
-        503
-      );
+    if (!send) {
+      console.error("Contact form: no mail transport configured (RESEND_API_KEY or SMTP_HOST, SMTP_USER, SMTP_PASS).");
+      return json({ error: "The contact form is temporarily unavailable." }, 503);
     }
 
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass },
+    const owner = ownerEmail({
+      name: cleanName,
+      email: cleanEmail,
+      subject: cleanSubject,
+      message: cleanMessage,
+      ip,
+      date: new Date(),
     });
 
-    await transporter.sendMail({
-      from: `"kotelek.dev contact" <${from}>`,
+    await send({
+      from: `"kotelek.dev contact" <${address}>`,
       to,
-      replyTo: `"${cleanName}" <${cleanEmail}>`,
-      subject: `[Contact] ${cleanSubject}`,
-      text: `From: ${cleanName} <${cleanEmail}>\nIP: ${ip}\n\n${cleanMessage}`,
-      html: `
-        <div style="font-family:Arial,Helvetica,sans-serif;color:#171717;line-height:1.6">
-          <h2 style="color:#8200db;margin:0 0 12px">New message from kotelek.dev</h2>
-          <p style="margin:0 0 4px"><strong>Name:</strong> ${escapeHtml(cleanName)}</p>
-          <p style="margin:0 0 4px"><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p>
-          <p style="margin:0 0 12px"><strong>Subject:</strong> ${escapeHtml(cleanSubject)}</p>
-          <hr style="border:none;border-top:1px solid #eee;margin:12px 0" />
-          <p style="white-space:pre-wrap;margin:0">${escapeHtml(cleanMessage)}</p>
-        </div>
-      `,
+      replyTo: `"${cleanName.replace(/"/g, "")}" <${cleanEmail}>`,
+      subject: owner.subject,
+      html: owner.html,
+      text: owner.text,
     });
+
+    const confirmation = confirmationEmail({ name: cleanName });
+    try {
+      await send({
+        from: `"xKotelek" <${address}>`,
+        to: cleanEmail,
+        replyTo: to,
+        subject: confirmation.subject,
+        html: confirmation.html,
+        text: confirmation.text,
+      });
+    } catch (err) {
+      console.error("Contact form: confirmation email failed:", err);
+    }
 
     return json({ ok: true });
   } catch (err) {

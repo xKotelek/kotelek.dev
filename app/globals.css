@@ -567,8 +567,23 @@ body {
 
   .project-card[data-open="true"] {
     opacity: 0;
-    scale: 0.985;
-    transition: box-shadow 0.25s ease, opacity 0.2s ease 0.12s, scale 0.45s ease-in-out;
+    transition: box-shadow 0.25s ease, opacity 0.2s ease 0.12s;
+  }
+
+  .morph-shell {
+    z-index: 1;
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, rgb(255 255 255 / 0.14)),
+      0 0 0 1px rgb(0 0 0 / 0.4),
+      0 30px 90px -20px rgb(0 0 0 / 0.85),
+      0 0 70px -18px color-mix(in oklab, var(--accent) 55%, transparent);
+    will-change: transform, width, height, opacity;
+  }
+  .project-modal .thumb-strip {
+    transition: opacity 0.35s ease-in-out;
+  }
+  .project-modal[data-morphing] .thumb-strip {
+    opacity: 0;
   }
 
   .card-highlights li {
@@ -1234,17 +1249,19 @@ body {
 }
 
 html[data-intro="play"] .enter,
-html[data-intro="play"] .line-mask > span {
-  animation-delay: calc(var(--d, 0ms) + var(--intro-offset));
-}
+html[data-intro="play"] .line-mask > span,
 html[data-intro="play"] .page-enter {
-  animation-delay: var(--intro-offset);
+  animation-play-state: paused;
+}
+html[data-intro="out"] .enter,
+html[data-intro="out"] .line-mask > span {
+  animation-delay: calc(var(--d, 0ms) + 0.16s);
 }
 
 .intro {
   display: none;
 }
-html[data-intro="play"] .intro {
+html[data-intro] .intro {
   position: fixed;
   inset: 0;
   z-index: 300;
@@ -1252,14 +1269,18 @@ html[data-intro="play"] .intro {
   place-items: center;
   background: var(--color-bg);
   pointer-events: none;
-  animation: intro-out 0.5s ease-in-out 1.09s forwards;
+}
+html[data-intro="out"] .intro {
+  animation: intro-out 0.6s ease-in-out 0.1s forwards;
 }
 .intro-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
   width: min(320px, 78vw);
-  animation: intro-inner-out 0.37s ease-in-out 1s forwards;
+}
+html[data-intro="out"] .intro-inner {
+  animation: intro-inner-out 0.36s ease-in-out forwards;
 }
 .intro-mark {
   width: 64px;
@@ -1299,7 +1320,8 @@ html[data-intro="play"] .intro {
   inset: 0;
   transform-origin: 0 50%;
   background: linear-gradient(90deg, var(--color-accent-strong), var(--color-accent-soft));
-  animation: intro-bar 0.81s ease-in-out 0.16s backwards;
+  transform: scaleX(calc(var(--intro-p) / 100));
+  transition: transform 0.45s ease;
 }
 .intro-meta {
   display: flex;
@@ -1316,18 +1338,15 @@ html[data-intro="play"] .intro {
 .intro-count::after {
   content: counter(intro-p) "%";
   counter-reset: intro-p var(--intro-p);
-  animation: intro-count 0.81s ease-in-out 0.16s forwards;
+  transition: --intro-p 0.45s ease;
 }
 
 @property --intro-p {
   syntax: "<integer>";
-  inherits: false;
+  inherits: true;
   initial-value: 0;
 }
 
-:root {
-  --intro-offset: 1.22s;
-}
 
 @keyframes mask-up {
   from { transform: translate3d(0, 110%, 0); }
@@ -1337,13 +1356,6 @@ html[data-intro="play"] .intro {
 }
 @keyframes intro-fade {
   from { opacity: 0; }
-}
-@keyframes intro-bar {
-  from { transform: scaleX(0); }
-}
-@keyframes intro-count {
-  from { --intro-p: 0; }
-  to { --intro-p: 100; }
 }
 @keyframes intro-inner-out {
   to { opacity: 0; transform: translate3d(0, -24px, 0); }
@@ -1392,7 +1404,7 @@ html[data-intro="play"] .intro {
   .line-mask > span {
     animation: none;
   }
-  html[data-intro="play"] .intro {
+  html[data-intro] .intro {
     display: none;
   }
   .quick-look,

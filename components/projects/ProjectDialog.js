@@ -16,26 +16,12 @@ function slugFromUrl() {
   return slug && PROJECTS_BY_SLUG[slug] ? slug : null;
 }
 
-function measure(el) {
-  if (!el || !document.contains(el)) return null;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
-  const r = el.getBoundingClientRect();
-  const vw = document.documentElement.clientWidth;
-  const vh = window.innerHeight;
-  if (r.bottom <= 0 || r.top >= vh || r.width === 0) return null;
-  return {
-    top: Math.round(r.top),
-    right: Math.round(vw - r.right),
-    bottom: Math.round(vh - r.bottom),
-    left: Math.round(r.left),
-  };
-}
-
 export default function ProjectDialogProvider({ children }) {
-  const [state, setState] = useState({ slug: null, shot: 0, origin: null });
+  const [state, setState] = useState({ slug: null, shot: 0, returned: null });
   const pushedEntry = useRef(false);
   const returnFocus = useRef(null);
   const originEl = useRef(null);
+  const liveShot = useRef(0);
 
   useEffect(() => {
     const sync = () => {
@@ -45,9 +31,10 @@ export default function ProjectDialogProvider({ children }) {
         if (slug === prev.slug) return prev;
         if (slug) {
           originEl.current = null;
-          return { slug, shot: 0, origin: null };
+          liveShot.current = 0;
+          return { slug, shot: 0, returned: null };
         }
-        return { ...prev, slug: null, origin: measure(originEl.current) };
+        return { ...prev, slug: null, returned: { slug: prev.slug, shot: liveShot.current } };
       });
     };
     sync();
@@ -58,7 +45,8 @@ export default function ProjectDialogProvider({ children }) {
   const open = useCallback((slug, shot = 0, trigger = null) => {
     returnFocus.current = trigger ?? document.activeElement;
     originEl.current = trigger?.closest?.(".project-card") ?? null;
-    setState({ slug, shot, origin: measure(originEl.current) });
+    liveShot.current = shot;
+    setState({ slug, shot, returned: null });
     const url = new URL(window.location.href);
     url.searchParams.set(PARAM, slug);
     window.history.pushState(null, "", url);
@@ -71,7 +59,9 @@ export default function ProjectDialogProvider({ children }) {
       window.history.back();
       return;
     }
-    setState((prev) => (prev.slug ? { ...prev, slug: null, origin: measure(originEl.current) } : prev));
+    setState((prev) =>
+      prev.slug ? { ...prev, slug: null, returned: { slug: prev.slug, shot: liveShot.current } } : prev
+    );
     const url = new URL(window.location.href);
     url.searchParams.delete(PARAM);
     window.history.replaceState(null, "", url);
@@ -83,20 +73,28 @@ export default function ProjectDialogProvider({ children }) {
     if (el && document.contains(el)) el.focus({ preventScroll: true });
   }, []);
 
-  const value = useMemo(() => ({ open, close, selected: state.slug }), [open, close, state.slug]);
+  const trackShot = useCallback((value) => {
+    liveShot.current = value;
+  }, []);
+
+  const value = useMemo(
+    () => ({ open, close, selected: state.slug, returned: state.returned }),
+    [open, close, state.slug, state.returned]
+  );
 
   const project = state.slug ? PROJECTS_BY_SLUG[state.slug] : null;
 
   return (
     <ProjectDialogContext.Provider value={value}>
       {children}
-      <AnimatePresence custom={state.origin}>
+      <AnimatePresence>
         {project && (
           <ProjectModal
             key={project.slug}
             project={project}
             initialShot={state.shot}
-            origin={state.origin}
+            originRef={originEl}
+            onShotChange={trackShot}
             onClose={close}
             onUnmount={restoreFocus}
           />

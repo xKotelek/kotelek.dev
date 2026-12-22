@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "motion/react";
 import { EASE_IN_OUT } from "@/lib/motion";
+import useReveal from "@/components/motion/useReveal";
 
 const ITEM = {
   hidden: { opacity: 0, y: 12, scale: 0.96 },
@@ -9,12 +10,13 @@ const ITEM = {
 
 export function Stagger({ as = "div", stagger = 0.03, delay = 0, amount = 0.3, className = "", children, ...rest }) {
   const Tag = motion[as];
+  const [ref, shown] = useReveal({ amount, margin: "0px 0px -6% 0px" });
   return (
     <Tag
+      ref={ref}
       className={className}
       initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount, margin: "0px 0px -6% 0px" }}
+      animate={shown ? "show" : "hidden"}
       variants={{ hidden: {}, show: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
       {...rest}
     >

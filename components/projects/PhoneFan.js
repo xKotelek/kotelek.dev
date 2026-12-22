@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import Image from "next/image";
 
 function PhoneRow({ items, sizes, decorative, priority }) {
   const rowRef = useRef(null);
   const ordered = items.length === 3 ? [items[1], items[0], items[2]] : items;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row || row.scrollWidth <= row.clientWidth) return;
     row.scrollLeft = (row.scrollWidth - row.clientWidth) / 2;
@@ -22,6 +22,7 @@ function PhoneRow({ items, sizes, decorative, priority }) {
         return (
           <div
             key={shot.src}
+            data-src={shot.src}
             data-main={main || undefined}
             className="phone-shot relative aspect-[600/1300] w-[62%] shrink-0 snap-center sm:w-[30%] sm:max-w-[290px]"
           >
@@ -29,6 +30,7 @@ function PhoneRow({ items, sizes, decorative, priority }) {
               src={shot.src}
               alt={decorative ? "" : shot.alt}
               fill
+              unoptimized
               sizes={sizes ?? "(min-width: 640px) 290px, 62vw"}
               priority={priority && main}
               className="object-cover"
@@ -50,11 +52,12 @@ export default function PhoneFan({ shots, layout = "fan", sizes, decorative = fa
   return (
     <div className="phone-fan">
       {items.map((shot, i) => (
-        <div key={shot.src} className={`phone-shot phone-fan-${i}`}>
+        <div key={shot.src} data-src={shot.src} className={`phone-shot phone-fan-${i}`}>
           <Image
             src={shot.src}
             alt={decorative ? "" : shot.alt}
             fill
+            unoptimized
             sizes={sizes ?? "(min-width: 768px) 240px, 40vw"}
             priority={priority && i === 0}
             className="object-cover"

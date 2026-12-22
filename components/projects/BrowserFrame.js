@@ -26,6 +26,7 @@ export default function BrowserFrame({
             src={shot.src}
             alt={decorative ? "" : shot.alt}
             fill
+            unoptimized
             sizes={sizes}
             priority={priority && i === 0}
             draggable={false}

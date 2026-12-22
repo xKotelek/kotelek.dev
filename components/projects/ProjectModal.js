@@ -1,43 +1,18 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, useIsPresent } from "motion/react";
+import { animate, motion, usePresence } from "motion/react";
 import { ArrowUpRight, Check, X } from "lucide-react";
 import Gallery from "@/components/projects/Gallery";
 import PhoneFan from "@/components/projects/PhoneFan";
 import ProjectMark from "@/components/projects/ProjectMark";
 import TechChip from "@/components/TechChip";
+import { applyMorph, canMorph, clearMorph, hideTargets, measureMorph } from "@/components/projects/morph";
 import { EASE, EASE_IN_OUT } from "@/lib/motion";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-const FULL = "inset(0px 0px 0px 0px round 0px)";
-const clipFrom = (o) => `inset(${o.top}px ${o.right}px ${o.bottom}px ${o.left}px round 24px)`;
-
-const STAGE = {
-  hidden: (o) => ({ clipPath: o ? clipFrom(o) : FULL }),
-  shown: { clipPath: FULL, transition: { duration: 0.55, ease: EASE } },
-  gone: (o) => ({
-    clipPath: o ? clipFrom(o) : FULL,
-    transition: { duration: o ? 0.42 : 0.01, ease: EASE_IN_OUT },
-  }),
-};
-
-const PANEL = {
-  hidden: (o) => (o ? { opacity: 1, y: 0, scale: 0.97 } : { opacity: 0, y: 36, scale: 0.97 }),
-  shown: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.55, ease: EASE } },
-  gone: (o) =>
-    o
-      ? {
-          opacity: 0,
-          scale: 0.97,
-          transition: {
-            scale: { duration: 0.42, ease: EASE_IN_OUT },
-            opacity: { duration: 0.14, ease: EASE, delay: 0.3 },
-          },
-        }
-      : { opacity: 0, y: 24, scale: 0.98, transition: { duration: 0.26, ease: EASE_IN_OUT } },
-};
+const OPEN_S = 0.62;
+const CLOSE_S = 0.52;
 
 function fade(delay = 0, fromCard = true) {
   return {
@@ -45,19 +20,33 @@ function fade(delay = 0, fromCard = true) {
     animate: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.42, ease: EASE, delay: (fromCard ? 0.16 : 0.08) + delay },
+      transition: { duration: 0.42, ease: EASE, delay: (fromCard ? 0.3 : 0.08) + delay },
     },
     exit: { opacity: 0, y: 0, transition: { duration: 0.12, ease: EASE } },
   };
 }
 
-export default function ProjectModal({ project, initialShot = 0, origin = null, onClose, onUnmount }) {
+function ghostFor(project, shot) {
+  if (project.platform === "mobile") return { kind: "app", srcs: project.shots.slice(0, 3).map((s) => s.src) };
+  return { kind: "web", src: project.shots[shot]?.src ?? project.shots[0].src };
+}
+
+export default function ProjectModal({ project, initialShot = 0, originRef, onShotChange, onClose, onUnmount }) {
   const { slug } = project;
   const panelRef = useRef(null);
   const closeRef = useRef(null);
+  const shellRef = useRef(null);
+  const layerRef = useRef(null);
+  const rootRef = useRef(null);
   const pressStartedOnBackdrop = useRef(false);
-  const isPresent = useIsPresent();
-  const [shot, setShot] = useState(Math.min(initialShot, project.shots.length - 1));
+  const [isPresent, safeToRemove] = usePresence();
+  const [shot, setShotState] = useState(Math.min(initialShot, project.shots.length - 1));
+  const [fromCard] = useState(() => canMorph(originRef?.current));
+  const [ghost, setGhost] = useState(() => (fromCard ? ghostFor(project, Math.min(initialShot, project.shots.length - 1)) : null));
+  const [closing, setClosing] = useState(false);
+  const running = useRef(null);
+  const shotRef = useRef(shot);
+  shotRef.current = shot;
   const titleId = `project-title-${slug}`;
   const isApp = project.platform === "mobile";
   const label = project.kind === "product" ? "Own product" : isApp ? "Client app" : "Client website";
@@ -70,6 +59,13 @@ export default function ProjectModal({ project, initialShot = 0, origin = null, 
   const presentRef = useRef(isPresent);
   presentRef.current = isPresent;
   const shotCount = isApp ? 1 : project.shots.length;
+  const setShot = (next) => {
+    setShotState((prev) => {
+      const value = typeof next === "function" ? next(prev) : next;
+      onShotChange?.(value);
+      return value;
+    });
+  };
   const stepRef = useRef(null);
   stepRef.current = shotCount > 1 ? (delta) => setShot((s) => (s + delta + shotCount) % shotCount) : null;
 
@@ -119,29 +115,91 @@ export default function ProjectModal({ project, initialShot = 0, origin = null, 
     };
   }, []);
 
+  const morphRefs = () => ({
+    card: originRef?.current,
+    panel: panelRef.current,
+    shell: shellRef.current,
+    layer: layerRef.current,
+    isApp,
+  });
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const g = fromCard ? measureMorph(morphRefs()) : null;
+    if (!g) {
+      setGhost(null);
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      animate(panel, reduced ? { opacity: [0, 1] } : { opacity: [0, 1], y: [28, 0], scale: [0.98, 1] }, {
+        duration: 0.42,
+        ease: EASE,
+      });
+      return;
+    }
+    rootRef.current?.setAttribute("data-morphing", "");
+    hideTargets(g, true);
+    applyMorph(g, 0);
+    running.current = animate(0, 1, {
+      duration: OPEN_S,
+      ease: EASE_IN_OUT,
+      onUpdate: (v) => applyMorph(g, v),
+      onComplete: () => {
+        clearMorph(g);
+        rootRef.current?.removeAttribute("data-morphing");
+        running.current = null;
+        setGhost(null);
+      },
+    });
+    return () => running.current?.stop();
+  }, []);
+
+  useEffect(() => {
+    if (isPresent) return;
+    running.current?.stop();
+    if (canMorph(originRef?.current)) {
+      setGhost(ghostFor(project, shotRef.current));
+      setClosing(true);
+      return;
+    }
+    animate(panelRef.current, { opacity: 0, y: 16 }, { duration: 0.24, ease: EASE_IN_OUT }).then(() => safeToRemove());
+  }, [isPresent]);
+
+  useLayoutEffect(() => {
+    if (!closing) return;
+    const g = measureMorph(morphRefs());
+    if (!g) {
+      safeToRemove();
+      return;
+    }
+    rootRef.current?.setAttribute("data-morphing", "");
+    hideTargets(g, true);
+    applyMorph(g, 1);
+    const anim = animate(1, 0, {
+      duration: CLOSE_S,
+      ease: EASE_IN_OUT,
+      onUpdate: (v) => applyMorph(g, v),
+      onComplete: () => safeToRemove(),
+    });
+    return () => anim.stop();
+  }, [closing]);
+
   const requestClose = () => {
     if (presentRef.current) closeRefFn.current();
   };
 
   const visitLabel = project.shortName ?? project.name;
-  const fadeIn = (delay) => fade(delay, Boolean(origin));
+  const fadeIn = (delay) => fade(delay, fromCard);
 
   return createPortal(
-    <div className="fixed inset-0 z-[100]">
+    <div ref={rootRef} className="project-modal fixed inset-0 z-[100]" style={{ "--accent": project.accent }}>
       <motion.div
         aria-hidden="true"
         className="absolute inset-0 bg-[#050507]/[0.86]"
         initial={{ opacity: 0 }}
-        animate={{ opacity: 1, transition: { duration: 0.4, ease: EASE } }}
-        exit={{ opacity: 0, transition: { duration: 0.4, ease: EASE_IN_OUT } }}
+        animate={{ opacity: 1, transition: { duration: OPEN_S, ease: EASE_IN_OUT } }}
+        exit={{ opacity: 0, transition: { duration: CLOSE_S, ease: EASE_IN_OUT } }}
       />
 
-      <motion.div
-        custom={origin}
-        variants={STAGE}
-        initial="hidden"
-        animate="shown"
-        exit="gone"
+      <div
         className="absolute inset-0 flex items-end justify-center px-2 pb-2 pt-12 sm:items-center sm:p-6 lg:p-10"
         onPointerDown={(e) => {
           pressStartedOnBackdrop.current = e.target === e.currentTarget;
@@ -150,13 +208,11 @@ export default function ProjectModal({ project, initialShot = 0, origin = null, 
           if (e.target === e.currentTarget && pressStartedOnBackdrop.current) requestClose();
         }}
       >
-        <motion.div
+        <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          custom={origin}
-          variants={PANEL}
           style={{ borderRadius: 28, "--accent": project.accent }}
           className="relative isolate flex max-h-full w-full max-w-[1120px] flex-col overflow-hidden bg-surface shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_40px_120px_-30px_rgb(0_0_0/0.9)]"
         >
@@ -213,7 +269,7 @@ export default function ProjectModal({ project, initialShot = 0, origin = null, 
                 {project.tagline}
               </motion.p>
 
-              <motion.div {...fadeIn(0.1)} className="mt-8 sm:mt-10">
+              <div className="mt-8 sm:mt-10">
                 {isApp ? (
                   <PhoneFan shots={project.shots} layout="row" priority />
                 ) : (
@@ -226,7 +282,7 @@ export default function ProjectModal({ project, initialShot = 0, origin = null, 
                     sizes="(min-width: 1120px) 1040px, 100vw"
                   />
                 )}
-              </motion.div>
+              </div>
 
               <motion.div {...fadeIn(0.18)} className="mt-12 grid gap-12 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
                 <div>
@@ -335,8 +391,43 @@ export default function ProjectModal({ project, initialShot = 0, origin = null, 
               ))}
             </motion.div>
           </div>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
+
+      <div
+        ref={shellRef}
+        aria-hidden="true"
+        className="morph-shell pointer-events-none fixed left-0 top-0"
+        style={{ display: "none" }}
+      />
+
+      <div
+        ref={layerRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[2]"
+        style={{ visibility: "hidden" }}
+      >
+        {ghost?.kind === "web" && (
+          <div data-ghost-web className="browser-frame absolute left-0 top-0 flex flex-col will-change-transform">
+            <div className="browser-bar">
+              <span className="browser-dot" />
+              <span className="browser-dot" />
+              <span className="browser-dot" />
+              <span className="browser-url">{project.domain}</span>
+              <span className="w-[38px]" />
+            </div>
+            <div className="relative min-h-0 flex-1 overflow-hidden bg-surface-2">
+              <img src={ghost.src} alt="" draggable={false} className="absolute inset-0 size-full object-cover object-top" />
+            </div>
+          </div>
+        )}
+        {ghost?.kind === "app" &&
+          ghost.srcs.map((src) => (
+            <div key={src} data-ghost-phone data-src={src} className="phone-shot absolute left-0 top-0 will-change-transform">
+              <img src={src} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
+            </div>
+          ))}
+      </div>
     </div>,
     document.body
   );

@@ -52,7 +52,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes })
 
   return (
     <div>
-      <div className="browser-frame group/gallery">
+      <div data-gallery-frame className="browser-frame group/gallery">
         <div className="browser-bar">
           <span className="browser-dot" aria-hidden="true" />
           <span className="browser-dot" aria-hidden="true" />
@@ -85,6 +85,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes })
                 src={shot.src}
                 alt={shot.alt}
                 fill
+                unoptimized
                 sizes={sizes}
                 priority={i === index}
                 draggable={false}
@@ -150,7 +151,7 @@ export default function Gallery({ slug, shots, index, onChange, domain, sizes })
                     active ? "opacity-100" : "opacity-50 group-hover/thumb:opacity-90"
                   }`}
                 >
-                  <Image src={shot.src} alt="" fill sizes="144px" className="object-cover object-top" />
+                  <Image src={shot.src} alt="" fill unoptimized sizes="144px" className="object-cover object-top" />
                 </span>
               </button>
             );

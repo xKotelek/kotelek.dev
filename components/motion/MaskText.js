@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "motion/react";
 import { EASE_IN_OUT } from "@/lib/motion";
+import useReveal from "@/components/motion/useReveal";
 
 const WORD = {
   hidden: { y: "110%" },
@@ -18,13 +19,14 @@ export default function MaskText({
 }) {
   const Tag = motion[as];
   const words = text.split(" ");
+  const [ref, shown] = useReveal({ amount: 0.5 });
 
   return (
     <Tag
+      ref={ref}
       className={className}
       initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount: 0.5 }}
+      animate={shown ? "show" : "hidden"}
       variants={{ hidden: {}, show: { transition: { staggerChildren: stagger, delayChildren: delay } } }}
       {...rest}
     >

@@ -38,7 +38,7 @@ const VARIANTS = {
 
 export default function ProjectCard({ slug, variant = "default", priority = false, className = "" }) {
   const project = PROJECTS_BY_SLUG[slug];
-  const { open, selected } = useProjectDialog();
+  const { open, selected, returned } = useProjectDialog();
   const cardRef = useRef(null);
   const buttonRef = useRef(null);
   const [hovered, setHovered] = useState(false);
@@ -51,8 +51,8 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   const isOpen = selected === slug;
   const active = !isOpen && (hovered || focused || (touch && centered));
   const isApp = project.platform === "mobile";
-  const shots = project.shots.slice(0, PREVIEW_SHOTS);
-  const count = isApp ? 1 : shots.length;
+  const shots = project.shots;
+  const count = isApp ? 1 : Math.min(shots.length, PREVIEW_SHOTS);
   const playing = active && count > 1 && !reduced;
 
   useEffect(() => {
@@ -62,8 +62,12 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   }, [playing, count]);
 
   useEffect(() => {
+    if (returned?.slug === slug && !isApp) setShot(Math.min(returned.shot, shots.length - 1));
+  }, [returned, slug, isApp, shots.length]);
+
+  useEffect(() => {
     if (active || isOpen) return;
-    const t = setTimeout(() => setShot(0), 400);
+    const t = setTimeout(() => setShot(0), 1600);
     return () => clearTimeout(t);
   }, [active, isOpen]);
 
@@ -98,7 +102,7 @@ export default function ProjectCard({ slug, variant = "default", priority = fals
   const name = project.shortName && variant === "compact" ? project.shortName : project.name;
   const progress = (
     <div className="ql-progress">
-      {shots.map((s, i) => (
+      {shots.slice(0, count).map((s, i) => (
         <span key={s.src} data-state={i < shot ? "done" : i === shot ? (playing ? "active" : "idle") : "next"}>
           <span key={i === shot ? `${shot}-${playing}` : "bar"} />
         </span>

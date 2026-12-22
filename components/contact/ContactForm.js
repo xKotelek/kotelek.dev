@@ -175,8 +175,8 @@ export default function ContactForm() {
             </div>
             <h2 className="mt-8 text-[28px] font-semibold tracking-[-0.03em]">Message sent</h2>
             <p className="mt-3 max-w-sm leading-relaxed text-muted">
-              Thanks{sentName ? `, ${sentName}` : ""}. Your message landed in my inbox, and I&apos;ll
-              reply to your email soon.
+              Thanks{sentName ? `, ${sentName}` : ""}. Your message landed in my inbox. A confirmation is on
+              its way to your email, and I&apos;ll reply there soon.
             </p>
             <button type="button" onClick={resetForm} className="btn btn-secondary mt-8">
               Send another message
