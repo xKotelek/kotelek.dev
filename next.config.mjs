@@ -77,7 +77,6 @@ const UNPREFIXED_EXCLUDE = [
 
 const UNPREFIXED = `/:first((?!(?:${UNPREFIXED_EXCLUDE.join("|")})(?:$|[^a-z0-9-]))[^/]+)/:rest*`;
 
-/** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
     globalNotFound: true,

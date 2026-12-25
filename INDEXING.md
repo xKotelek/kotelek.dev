@@ -27,7 +27,7 @@ Stan techniczny, zgłoszenie strony do Google i Bing oraz kontrola po wdrożeniu
 - [x] 4. `app/[lang]/layout.js`: meta tagi weryfikacji Google i Bing ze zmiennych `GOOGLE_SITE_VERIFICATION` i `BING_SITE_VERIFICATION`. Puste zmienne nie tworzą tagów. Obie są w `.env.example`.
 - [x] 5. `app/[lang]/page.js`: tytuł strony głównej używa tej samej frazy co H1. EN: "Frontend & Backend Developer". PL: "Programista frontend i backend".
 
-Poprawki są na branchu `seo/indexing`. Zanim zgłosisz adresy, wdróż je na produkcję i wykonaj test z sekcji 6.
+Wszystkie poprawki są w `main`. Zanim zgłosisz adresy, wykonaj test z sekcji 6.
 
 ## 3. Google Search Console
 

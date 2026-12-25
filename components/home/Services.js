@@ -81,7 +81,7 @@ export default function Services({ lang = "en" }) {
   const allHref = SERVICES_HUB[lang]?.path ?? base.allHref;
   const items = serviceItems(lang);
   const visuals = Object.fromEntries(
-    items.map((item) => [item.slug, <ServiceVisual kind={item.slug} className="h-full" />])
+    items.map((item) => [item.slug, <ServiceVisual key={item.slug} kind={item.slug} className="h-full" />])
   );
 
   return (

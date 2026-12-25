@@ -60,13 +60,13 @@ export default function NotFoundView({ lang, withPolish = false }) {
         {withPolish && locale === "en" && (
           <p lang="pl" className="enter mt-10 text-sm text-subtle" style={{ "--d": "260ms" }}>
             Tej strony nie ma.{" "}
-            <a href="/pl" hrefLang="pl" className="link-underline text-muted transition-colors hover:text-fg">
+            <Link href="/pl" hrefLang="pl" className="link-underline text-muted transition-colors hover:text-fg">
               Wróć na stronę główną
-            </a>{" "}
+            </Link>{" "}
             albo{" "}
-            <a href="/pl/kontakt" hrefLang="pl" className="link-underline text-muted transition-colors hover:text-fg">
+            <Link href="/pl/kontakt" hrefLang="pl" className="link-underline text-muted transition-colors hover:text-fg">
               napisz do mnie
-            </a>
+            </Link>
             .
           </p>
         )}
