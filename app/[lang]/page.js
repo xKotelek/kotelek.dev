@@ -7,13 +7,13 @@ function homeMetadata(options) {
 
 const META = {
   en: homeMetadata({
-    title: "Freelance Full-Stack Developer, Next.js & Stripe",
+    title: "Freelance Frontend & Backend Developer, Next.js & Stripe",
     description:
       "xKotelek is a freelance frontend and backend developer building websites for businesses, web apps, online stores and Stripe payments with Next.js.",
     path: "/",
   }),
   pl: homeMetadata({
-    title: "Programista freelancer, strony i aplikacje webowe",
+    title: "Programista frontend i backend, strony i aplikacje webowe",
     description:
       "xKotelek, programista freelancer. Tworzę strony internetowe dla firm, aplikacje webowe, sklepy internetowe i płatności Stripe w Next.js i React.",
     path: "/pl",

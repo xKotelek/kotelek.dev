@@ -4,6 +4,16 @@ import { SITE, OG_IMAGE, OG_IMAGE_PL } from "@/lib/site";
 
 const defaultTitle = `${SITE.author} · ${SITE.role}`;
 
+function siteVerification() {
+  const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  const bing = process.env.BING_SITE_VERIFICATION?.trim();
+  if (!google && !bing) return undefined;
+  return {
+    ...(google ? { google } : {}),
+    ...(bing ? { other: { "msvalidate.01": bing } } : {}),
+  };
+}
+
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -21,6 +31,7 @@ export async function generateMetadata({ params }) {
     applicationName: SITE.name,
     authors: [{ name: SITE.author, url: SITE.url }],
     creator: SITE.author,
+    verification: siteVerification(),
     icons: { icon: "/favicon.ico", apple: "/icon.png" },
     openGraph: {
       type: "website",
