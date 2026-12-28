@@ -45,7 +45,15 @@ function MoreLinks({ lang }) {
           wszystkie projekty
         </Link>
         , w tym mbio, platformę katalogów produktów działającą na trzech stronach oraz aplikacje na iPhone&apos;a i
-        Androida.
+        Androida. Moje platformy działają pod adresami{" "}
+        <a href="https://quickshop.kotelek.dev" className={link}>
+          quickshop.kotelek.dev
+        </a>{" "}
+        i{" "}
+        <a href="https://quickpay.kotelek.dev" className={link}>
+          quickpay.kotelek.dev
+        </a>
+        .
       </p>
     );
   }
@@ -63,7 +71,15 @@ function MoreLinks({ lang }) {
       <Link href={COPY.en.allHref} className={link}>
         all projects
       </Link>
-      , including mbio, a product catalog platform behind three sites, and its iPhone and Android apps.
+      , including mbio, a product catalog platform behind three sites, and its iPhone and Android apps. My own platforms are live at{" "}
+      <a href="https://quickshop.kotelek.dev" className={link}>
+        quickshop.kotelek.dev
+      </a>{" "}
+      and{" "}
+      <a href="https://quickpay.kotelek.dev" className={link}>
+        quickpay.kotelek.dev
+      </a>
+      .
     </p>
   );
 }
